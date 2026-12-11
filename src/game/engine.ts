@@ -11,9 +11,8 @@ const TRAIL_COLORS: Record<string, number> = {
 
 const ISLAND_RADIUS = 54;
 export const PLOT_POS: [number, number][] = [
-  [-28, -31], [-35, -25], [0, -40], [8, -40],
-  [28, -31], [35, -25], [35, 25], [28, 31],
-  [8, 40], [0, 40], [-35, 25], [-28, 31],
+  [-40, -20], [-40, 0], [-40, 20],
+  [40, -20], [40, 0], [40, 20],
 ];
 
 interface ShopDef {
@@ -25,10 +24,10 @@ interface ShopDef {
 }
 
 const SHOPS: ShopDef[] = [
-  { id: 'seed', name: 'SEED STALL', pos: [-18, -9], color: 0x8b5cf6, emoji: '🌱' },
-  { id: 'sell', name: 'SELL STALL', pos: [-18, 9], color: 0xf97316, emoji: '💰' },
-  { id: 'egg', name: 'PET HATCHERY', pos: [18, -9], color: 0xec4899, emoji: '🐾' },
-  { id: 'utility', name: 'WATER & GEAR', pos: [18, 9], color: 0x38bdf8, emoji: '💧' },
+  { id: 'seed', name: 'SEED STALL', pos: [-24, 23], color: 0x8b5cf6, emoji: '🌱' },
+  { id: 'sell', name: 'SELL STALL', pos: [-8, 23], color: 0xf97316, emoji: '💰' },
+  { id: 'egg', name: 'PET HATCHERY', pos: [8, 23], color: 0xec4899, emoji: '🐾' },
+  { id: 'utility', name: 'WATER & GEAR', pos: [24, 23], color: 0x38bdf8, emoji: '💧' },
 ];
 
 export interface InteractTarget {
@@ -352,7 +351,7 @@ export class GameEngine {
       glow.position.set(0, 3, 1.5);
       grp.add(glow);
       grp.position.set(shop.pos[0], 0, shop.pos[1]);
-      grp.rotation.y = shop.pos[0] < 0 ? Math.PI / 2 : -Math.PI / 2;
+      grp.rotation.y = Math.PI;
       this.scene.add(grp);
       this.buildShopkeeper(shop);
       this.makeTextSprite(`${shop.emoji} ${shop.name}`, '#ffffff', 72, '#1f2937').then((sp) => {
@@ -413,9 +412,8 @@ export class GameEngine {
     brim.position.y = 2.94;
     npc.add(brim);
 
-    const towardCenter = shop.pos[0] < 0 ? 1 : -1;
-    npc.position.set(shop.pos[0] + towardCenter * 3.5, 1.0, shop.pos[1] + 2.1);
-    npc.rotation.y = shop.pos[0] < 0 ? Math.PI / 2 : -Math.PI / 2;
+    npc.position.set(shop.pos[0], 1.0, shop.pos[1] - 4.0);
+    npc.rotation.y = Math.PI;
     npc.name = 'shopkeeper-' + shop.id;
     this.scene.add(npc);
 
