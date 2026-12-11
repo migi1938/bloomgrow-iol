@@ -394,6 +394,12 @@ export default function App() {
   };
   interactRef.current = doInteract;
 
+  useEffect(() => {
+    const refreshSkins = () => engineRef.current?.refreshCosmetics();
+    window.addEventListener('bloomgrow-cosmetic', refreshSkins);
+    return () => window.removeEventListener('bloomgrow-cosmetic', refreshSkins);
+  }, []);
+
   const useSettings = store.state.settings;
   useEffect(() => {
     setMuted(useSettings.muted || useSettings.sfxVol === 0);
