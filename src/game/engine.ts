@@ -1403,14 +1403,17 @@ export class GameEngine {
       this.lightningTimer -= dt;
       if (this.lightningTimer <= 0) {
         this.lightningTimer = 1.5 + Math.random() * 3;
+        const previousSky = this.scene.background instanceof THREE.Color ? this.scene.background.clone() : this.blendedSky.clone();
+        const previousSunIntensity = this.sunLight.intensity;
+        const previousAmbientIntensity = this.ambientLight.intensity;
         this.scene.background = new THREE.Color(0xe8f3ff);
-        this.sunLight.intensity = 3.4;
-        this.ambientLight.intensity = 0.9;
+        this.sunLight.intensity = previousSunIntensity + 1.4;
+        this.ambientLight.intensity = previousAmbientIntensity + 0.35;
         setTimeout(() => {
           if (!this.disposed) {
-            this.scene.background = this.blendedSky.clone();
-            this.sunLight.intensity = 2.0;
-            this.ambientLight.intensity = 0.42;
+            this.scene.background = previousSky;
+            this.sunLight.intensity = previousSunIntensity;
+            this.ambientLight.intensity = previousAmbientIntensity;
           }
         }, 110);
       }
