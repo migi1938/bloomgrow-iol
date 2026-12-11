@@ -285,3 +285,38 @@ export async function listModerators(): Promise<string[]> {
   const { data } = await supabase.from('moderators').select('player_name');
   return (data ?? []).map((m) => m.player_name);
 }
+
+
+export interface GardenPlotOwner { plot_index: number; player_key: string; player_name: string }
+
+export async function claimGardenPlot(roomCode: string, playerName: string): Promise<number> {
+  const { data, error } = await supabase.rpc('claim_garden_plot', {
+    p_room_code: roomCode,
+    p_player_key: getPlayerKey(),
+    p_player_name: playerName,
+  });
+  if (error || typeof data !== 'number') return -1;
+  return data;
+}
+
+export async function touchGardenPlot(roomCode: string): Promise<void> {
+  await supabase.rpc('touch_garden_plot', {
+    p_room_code: roomCode,
+    p_player_key: getPlayerKey(),
+  });
+}
+
+export async function releaseGardenPlot(roomCode: string): Promise<void> {
+  await supabase.rpc('release_garden_plot', {
+    p_room_code: roomCode,
+    p_player_key: getPlayerKey(),
+  });
+}
+
+export async function getGardenPlotOwners(roomCode: string): Promise<GardenPlotOwner[]> {
+  const { data, error } = await supabase.rpc('get_garden_plot_owners', {
+    p_room_code: roomCode,
+  });
+  if (error || !Array.isArray(data)) return [];
+  return data as GardenPlotOwner[];
+}
