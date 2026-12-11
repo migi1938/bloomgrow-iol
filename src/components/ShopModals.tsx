@@ -73,32 +73,53 @@ function SeedShop() {
     sfx.buy();
   };
   return (
-    <div>
-      <div className="flex items-center justify-between">
-        <Title color="#a78bfa">🌱 Seed Stall</Title>
-        <div className="text-yellow-300 font-bold text-sm">
-          Restock in {Math.floor(restockIn / 60)}:{String(restockIn % 60).padStart(2, '0')}
-          {restockIn <= 0 && <button onClick={restock} className="ml-2 px-2 py-0.5 rounded bg-green-500 text-white text-xs cursor-pointer">RESTOCK NOW</button>}
+    <div className="text-white">
+      <div className="rounded-2xl overflow-hidden border border-green-300/30 bg-gradient-to-r from-green-800 via-emerald-700 to-lime-800 p-4 mb-3 shadow-lg">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[10px] tracking-[0.25em] font-black text-green-100/80">BLOOMGROW MARKET</div>
+            <div className="text-2xl font-black text-white drop-shadow">🌱 SEED SHOP</div>
+            <div className="text-xs text-green-50/80 font-semibold">Pick a seed, plant it, and grow your garden!</div>
+          </div>
+          <div className="rounded-xl bg-black/20 border border-white/15 px-3 py-2 text-right shrink-0">
+            <div className="text-[10px] font-bold text-white/70">YOUR BALANCE</div>
+            <div className="text-sm font-black text-yellow-200">🪙 {s.coins.toLocaleString()}</div>
+            <div className="text-sm font-black text-cyan-200">💎 {s.gems.toLocaleString()}</div>
+          </div>
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="text-xs font-black uppercase tracking-wider text-white/75">🌾 Seeds in stock</div>
+        <div className="text-xs font-bold text-yellow-200">
+          Restock {Math.floor(restockIn / 60)}:{String(restockIn % 60).padStart(2, '0')}
+          {restockIn <= 0 && <button onClick={restock} className="ml-2 px-2 py-1 rounded-lg bg-green-500 text-white text-[10px] cursor-pointer">RESTOCK</button>}
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {SEEDS.map((seed) => {
           const stock = store.state.seedStock[seed.id] || 0;
           const afford = (seed.currency === 'gems' ? s.gems >= seed.price : s.coins >= seed.price) && stock > 0;
+          const rarity = RARITY_COLORS[seed.rarity];
+          const cropColor = `#${seed.color.toString(16).padStart(6, '0')}`;
           return (
             <button
               key={seed.id}
               onClick={() => buy(seed.id)}
-              className={`flex items-center gap-3 p-2.5 rounded-xl border-2 text-left transition-all ${afford ? 'border-white/20 bg-white/5 hover:bg-white/15 cursor-pointer hover:scale-[1.02]' : 'border-white/10 bg-black/30 opacity-50 cursor-not-allowed'}`}
+              disabled={!afford}
+              className={`relative flex items-center gap-2.5 p-2 rounded-xl border text-left transition-all overflow-hidden ${afford ? 'border-white/20 bg-slate-800 hover:bg-slate-700 hover:scale-[1.015] cursor-pointer shadow-md' : 'border-white/10 bg-slate-950/60 opacity-55 cursor-not-allowed'}`}
             >
-              <span className="text-3xl">{seed.emoji}</span>
-              <div className="flex-1 min-w-0">
-                <div className="text-white font-bold text-sm truncate">{seed.name}</div>
-                <div className="text-[10px] font-bold uppercase" style={{ color: RARITY_COLORS[seed.rarity] }}>{seed.rarity} · {seed.growSec}s · sells {seed.sellValue}$</div>
+              <div className="w-[58px] h-[72px] shrink-0 rounded-lg border-2 flex flex-col items-center justify-center shadow-inner relative overflow-hidden" style={{ borderColor: rarity, background: `linear-gradient(155deg, ${cropColor} 0%, #182b25 100%)` }}>
+                <div className="absolute inset-x-0 top-0 h-2" style={{ backgroundColor: rarity }} />
+                <span className="text-[9px] font-black text-white/90 tracking-wider mt-1">SEED</span>
+                <span className="text-3xl drop-shadow">{seed.emoji}</span>
+                <span className="text-[8px] font-black text-white/90">PACK</span>
               </div>
-              <div className="text-right">
-                <div className={`font-extrabold text-sm ${seed.currency === 'gems' ? 'text-pink-300' : 'text-yellow-300'}`}>{seed.price}{seed.currency === 'gems' ? '💎' : '$'}</div>
-                <div className="text-white/50 text-[10px]">stock {stock}</div>
+              <div className="flex-1 min-w-0">
+                <div className="text-white font-extrabold text-sm leading-tight truncate">{seed.name}</div>
+                <div className="inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-black uppercase" style={{ color: rarity, backgroundColor: `${rarity}22`, border: `1px solid ${rarity}66` }}>{seed.rarity}</div>
+                <div className="text-[10px] text-white/65 mt-1">{seed.growSec}s grow · sells {seed.sellValue.toLocaleString()}🪙</div>
+                <div className="text-[10px] text-white/55 font-bold mt-1">{stock > 0 ? `${stock} in stock` : 'SOLD OUT'}</div>
+                <div className={`font-black text-sm mt-0.5 ${seed.currency === 'gems' ? 'text-pink-300' : 'text-yellow-300'}`}>{seed.price.toLocaleString()}{seed.currency === 'gems' ? ' 💎' : ' 🪙'}</div>
               </div>
             </button>
           );
