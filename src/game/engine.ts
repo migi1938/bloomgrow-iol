@@ -856,9 +856,11 @@ export class GameEngine {
       const n = 1600;
       const posArr = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) {
-        posArr[i * 3] = Math.random() * 70 - 35;
+        const angle = Math.random() * Math.PI * 2;
+        const radius = Math.sqrt(Math.random()) * 63;
+        posArr[i * 3] = Math.cos(angle) * radius;
         posArr[i * 3 + 1] = 5 + Math.random() * 25;
-        posArr[i * 3 + 2] = Math.random() * 70 - 35;
+        posArr[i * 3 + 2] = Math.sin(angle) * radius;
       }
       geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
       const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color, size: 0.25, transparent: true, opacity: 0.8 }));
