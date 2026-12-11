@@ -14,6 +14,33 @@ export const PLOT_POS: [number, number][] = [
   [-48, -30], [48, -30], [-48, -18], [48, -18], [-48, -6], [48, -6],
   [-48, 6], [48, 6], [-48, 18], [48, 18], [-48, 30], [48, 30],
 ];
+function makeNoiseTexture(baseColor: string, grainColor: string, repeat = 4): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = baseColor;
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 2600; i++) {
+      const size = 0.5 + Math.random() * 2.2;
+      ctx.globalAlpha = 0.06 + Math.random() * 0.18;
+      ctx.fillStyle = grainColor;
+      ctx.beginPath();
+      ctx.ellipse(Math.random() * 256, Math.random() * 256, size, size * (0.45 + Math.random()), Math.random() * Math.PI, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(repeat, repeat);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
 
 interface ShopDef {
   id: 'seed' | 'sell' | 'utility' | 'egg';
@@ -121,9 +148,12 @@ export class GameEngine {
   }
 
   private buildGround() {
+    const grassTexture = makeNoiseTexture('#6f9f4f', '#315c2d', 6);
+    const soilTexture = makeNoiseTexture('#77502e', '#38251a', 4);
+    const sandTexture = makeNoiseTexture('#d7c58f', '#a28c5d', 5);
     const water = new THREE.Mesh(
       new THREE.BoxGeometry(320, 1, 320),
-      new THREE.MeshPhongMaterial({ color: 0x3fb6e8, shininess: 120, specular: 0x88ddff })
+      new THREE.MeshStandardMaterial({ color: 0x3f9fbd, roughness: 0.24, metalness: 0.08 })
     );
     water.position.y = -0.75;
     water.receiveShadow = true;
@@ -131,7 +161,7 @@ export class GameEngine {
 
     const sand = new THREE.Mesh(
       new THREE.CylinderGeometry(ISLAND_RADIUS + 1.6, ISLAND_RADIUS + 2.4, 0.7, 28),
-      new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xeedfa0 })
+      new THREE.MeshStandardMaterial({ color: 0xeedfa0, map: sandTexture, roughness: 1 })
     );
     sand.position.y = -0.35;
     sand.receiveShadow = true;
@@ -139,7 +169,7 @@ export class GameEngine {
 
     const grass = new THREE.Mesh(
       new THREE.CylinderGeometry(ISLAND_RADIUS, ISLAND_RADIUS + 0.5, 0.9, 24),
-      new THREE.MeshLambertMaterial({ color: 0x6fce58 })
+      new THREE.MeshStandardMaterial({ color: 0x6fce58, map: grassTexture, roughness: 1 })
     );
     grass.position.y = 0.45;
     grass.receiveShadow = true;
@@ -147,19 +177,19 @@ export class GameEngine {
 
     const dirt = new THREE.Mesh(
       new THREE.CylinderGeometry(ISLAND_RADIUS - 1, ISLAND_RADIUS - 4, 4, 24),
-      new THREE.MeshLambertMaterial({ color: 0x8a5a33 })
+      new THREE.MeshStandardMaterial({ color: 0x8a5a33, map: soilTexture, roughness: 1 })
     );
     dirt.position.y = -1.9;
     this.scene.add(dirt);
 
     const plaza = new THREE.Mesh(
       new THREE.CylinderGeometry(12.5, 12.5, 0.25, 32),
-      new THREE.MeshLambertMaterial({ color: 0xd9d4c5 })
+      new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xd9d4c5 })
     );
     plaza.position.y = 1.02;
     plaza.receiveShadow = true;
     this.scene.add(plaza);
-    const stoneMat = new THREE.MeshLambertMaterial({ color: 0xb9b3a3 });
+    const stoneMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xb9b3a3 });
     for (let spoke = 0; spoke < 6; spoke++) {
       const angle = (spoke / 6) * Math.PI * 2;
       const path = new THREE.Mesh(
@@ -260,10 +290,10 @@ export class GameEngine {
   }
 
   private buildFarm() {
-    const dirtMat = new THREE.MeshLambertMaterial({ color: 0x77502e });
-    const wetMat = new THREE.MeshLambertMaterial({ color: 0x503620 });
-    const postMat = new THREE.MeshLambertMaterial({ color: 0xa5713d });
-    const railMat = new THREE.MeshLambertMaterial({ color: 0xc48a4e });
+    const dirtMat = new THREE.MeshStandardMaterial({ color: 0x77502e, map: makeNoiseTexture('#77502e', '#352015', 3), roughness: 1 });
+    const wetMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x503620 });
+    const postMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xa5713d });
+    const railMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xc48a4e });
 
     PLOT_POS.forEach(([px, pz], i) => {
       const plot = new THREE.Group();
@@ -297,7 +327,7 @@ export class GameEngine {
       }
       // corner posts with glowing lanterns
       for (const [lx, lz] of [[-4.4, -4.4], [4.4, -4.4], [-4.4, 4.4], [4.4, 4.4]]) {
-        const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.28), new THREE.MeshLambertMaterial({ color: 0xffe9a3, emissive: 0xffb020, emissiveIntensity: 0.9 }));
+        const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.28), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xffe9a3, emissive: 0xffb020, emissiveIntensity: 0.9 }));
         lantern.position.set(lx, 2.35, lz);
         plot.add(lantern);
       }
@@ -307,7 +337,7 @@ export class GameEngine {
       this.cropVisuals[i] = null;
     });
 
-    const signMat = new THREE.MeshLambertMaterial({ color: 0xffd54f, emissive: 0xa8791a, emissiveIntensity: 0.8 });
+    const signMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xffd54f, emissive: 0xa8791a, emissiveIntensity: 0.8 });
     const sign = new THREE.Mesh(new THREE.BoxGeometry(7.5, 1.3, 0.3), signMat);
     sign.position.set(0, 5.4, -30.5);
     this.scene.add(sign);
@@ -322,7 +352,7 @@ export class GameEngine {
 
     // Plot Expansion Board at the corner of the farm (next to first plot)
     const board = new THREE.Group();
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.3, 0.14), new THREE.MeshLambertMaterial({ color: 0x8a5a33 }));
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.3, 0.14), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x8a5a33 }));
     panel.position.y = 2.1;
     panel.castShadow = true;
     board.add(panel);
@@ -387,14 +417,14 @@ export class GameEngine {
     ];
     for (const row of rows) {
       const grp = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.BoxGeometry(12, 3.4, 5.2), new THREE.MeshLambertMaterial({ color: 0x9a6a3f }));
+      const base = new THREE.Mesh(new THREE.BoxGeometry(12, 3.4, 5.2), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x9a6a3f }));
       base.position.y = 1.7;
       base.castShadow = true;
       grp.add(base);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(13, 0.45, 6), new THREE.MeshLambertMaterial({ color: row.color }));
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(13, 0.45, 6), new THREE.MeshStandardMaterial({ roughness: 0.88, color: row.color }));
       roof.position.y = 3.6;
       grp.add(roof);
-      const awning = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.3, 1.4), new THREE.MeshLambertMaterial({ color: row.color }));
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.3, 1.4), new THREE.MeshStandardMaterial({ roughness: 0.88, color: row.color }));
       awning.position.set(0, 3.2, 3.1);
       grp.add(awning);
       grp.position.set(0, 0, row.z);
@@ -411,10 +441,10 @@ export class GameEngine {
 
   private buildShopkeeper(shop: ShopDef) {
     const npc = new THREE.Group();
-    const skin = new THREE.MeshLambertMaterial({ color: 0xffd0a1 });
-    const shirt = new THREE.MeshLambertMaterial({ color: shop.color });
-    const pants = new THREE.MeshLambertMaterial({ color: 0x26364a });
-    const shoes = new THREE.MeshLambertMaterial({ color: 0x171717 });
+    const skin = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xffd0a1 });
+    const shirt = new THREE.MeshStandardMaterial({ roughness: 0.88, color: shop.color });
+    const pants = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x26364a });
+    const shoes = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x171717 });
 
     const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.55), shirt);
     torso.position.y = 1.55;
@@ -426,13 +456,13 @@ export class GameEngine {
     head.castShadow = true;
     npc.add(head);
 
-    const eyeMat = new THREE.MeshLambertMaterial({ color: 0x172033 });
+    const eyeMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x172033 });
     for (const x of [-0.18, 0.18]) {
       const eye = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.05), eyeMat);
       eye.position.set(x, 0.04, 0.42);
       head.add(eye);
     }
-    const smile = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.045, 0.04), new THREE.MeshLambertMaterial({ color: 0x9b4545 }));
+    const smile = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.045, 0.04), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x9b4545 }));
     smile.position.set(0, -0.18, 0.43);
     head.add(smile);
 
@@ -452,10 +482,10 @@ export class GameEngine {
       npc.add(shoe);
     }
 
-    const hat = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.2, 0.95), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+    const hat = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.2, 0.95), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xf8fafc }));
     hat.position.y = 3.05;
     npc.add(hat);
-    const brim = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 1.25), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 1.25), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xf8fafc }));
     brim.position.y = 2.94;
     npc.add(brim);
 
@@ -474,7 +504,7 @@ export class GameEngine {
   private buildSkyDecor() {
     for (let i = 0; i < 8; i++) {
       const cloud = new THREE.Group();
-      const mat = new THREE.MeshLambertMaterial({ color: 0xffffff });
+      const mat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xffffff });
       for (let j = 0; j < 4; j++) {
         const puff = new THREE.Mesh(new THREE.BoxGeometry(2.5 + Math.random() * 2, 1.3 + Math.random() * 0.6, 2 + Math.random()), mat);
         puff.position.set(j * 2 - 3, Math.random() * 0.4, Math.random() * 1.2 - 0.6);
@@ -488,9 +518,9 @@ export class GameEngine {
 
   private buildPlayer() {
     const grp = new THREE.Group();
-    const skin = new THREE.MeshLambertMaterial({ color: 0xffcc80 });
-    const shirt = new THREE.MeshLambertMaterial({ color: 0x22d3ee });
-    const pants = new THREE.MeshLambertMaterial({ color: 0x1e3a5f });
+    const skin = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xffcc80 });
+    const shirt = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x22d3ee });
+    const pants = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x1e3a5f });
 
     const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1.2, 0.6), shirt);
     body.position.y = 1.4;
@@ -500,7 +530,7 @@ export class GameEngine {
     head.position.y = 2.5;
     head.castShadow = true;
     grp.add(head);
-    const eyeMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
+    const eyeMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x111111 });
     const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.05), eyeMat);
     e1.position.set(-0.2, 0.08, 0.46);
     head.add(e1);
@@ -572,9 +602,9 @@ export class GameEngine {
     grp.clear();
     const hat = COSMETICS.find((c) => c.id === store.state.hat && c.kind === 'hat');
     if (!hat || hat.color == null) return;
-    const top = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.22, 1.0), new THREE.MeshLambertMaterial({ color: hat.color }));
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.22, 1.0), new THREE.MeshStandardMaterial({ roughness: 0.88, color: hat.color }));
     grp.add(top);
-    const brim = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 1.4), new THREE.MeshLambertMaterial({ color: hat.color }));
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, 1.4), new THREE.MeshStandardMaterial({ roughness: 0.88, color: hat.color }));
     brim.position.y = -0.14;
     grp.add(brim);
   }
@@ -617,13 +647,13 @@ export class GameEngine {
     if (!held) return;
     held.clear();
     if (seedId === 'shovel') {
-      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.08), new THREE.MeshLambertMaterial({ color: 0x9a6a3f }));
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.7, 0.08), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x9a6a3f }));
       handle.position.y = 0.1;
       held.add(handle);
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.06), new THREE.MeshLambertMaterial({ color: 0xcbd5e1 }));
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 0.06), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xcbd5e1 }));
       blade.position.y = -0.32;
       held.add(blade);
-      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.08), new THREE.MeshLambertMaterial({ color: 0x7c4a21 }));
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.08), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x7c4a21 }));
       grip.position.y = 0.46;
       held.add(grip);
       return;
@@ -631,10 +661,10 @@ export class GameEngine {
 
     if (!seedId) {
       // watering can
-      const can = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.38, 0.22), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+      const can = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.38, 0.22), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x38bdf8 }));
       can.rotation.z = -0.15;
       held.add(can);
-      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 6, 12, Math.PI), new THREE.MeshLambertMaterial({ color: 0x0ea5e9 }));
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.035, 6, 12, Math.PI), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x0ea5e9 }));
       handle.rotation.z = Math.PI / 2;
       handle.position.y = 0.22;
       held.add(handle);
@@ -642,10 +672,10 @@ export class GameEngine {
     }
     const def = SEED_BY_ID[seedId];
     if (!def) return;
-    const packet = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.48, 0.08), new THREE.MeshLambertMaterial({ color: def.color }));
+    const packet = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.48, 0.08), new THREE.MeshStandardMaterial({ roughness: 0.88, color: def.color }));
     packet.rotation.set(0.15, 0, 0.15);
     held.add(packet);
-    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.1), new THREE.MeshLambertMaterial({ color: def.leafColor }));
+    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.2, 0.1), new THREE.MeshStandardMaterial({ roughness: 0.88, color: def.leafColor }));
     leaf.position.set(0, 0.32, 0);
     held.add(leaf);
   }
@@ -713,10 +743,10 @@ export class GameEngine {
     if (this.petGroups.some((p) => p.userData.petType === type)) return;
     const def = PETS[type];
     const grp = new THREE.Group();
-    const mat = new THREE.MeshLambertMaterial({ color: def.bodyColor });
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: def.bodyColor });
     const body = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.6), mat);
     grp.add(body);
-    const accent = new THREE.MeshLambertMaterial({ color: def.accentColor });
+    const accent = new THREE.MeshStandardMaterial({ roughness: 0.88, color: def.accentColor });
     if (type === 'Bee') {
       const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.1, 0.12), accent);
       s1.position.y = 0.1;
@@ -724,7 +754,7 @@ export class GameEngine {
       const s2 = s1.clone();
       s2.position.z = -0.2;
       grp.add(s2);
-      const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.2), new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
+      const w1 = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.06, 0.2), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xffffff, transparent: true, opacity: 0.7 }));
       w1.position.set(0, 0.25, 0);
       grp.add(w1);
     } else if (type === 'Fox') {
@@ -738,11 +768,11 @@ export class GameEngine {
       ear2.position.x = 0.15;
       grp.add(ear2);
     } else {
-      const w1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.05, 0.25), new THREE.MeshLambertMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.8 }));
+      const w1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.05, 0.25), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x7dd3fc, transparent: true, opacity: 0.8 }));
       w1.position.y = 0.2;
       grp.add(w1);
     }
-    const eyeMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
+    const eyeMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x111111 });
     const e1 = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.05), eyeMat);
     e1.position.set(-0.12, 0.05, -0.32);
     grp.add(e1);
@@ -765,10 +795,10 @@ export class GameEngine {
 
   addSprinkler() {
     const grp = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.8, 8), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.8, 8), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x38bdf8 }));
     body.position.y = 0.4;
     grp.add(body);
-    const top = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), new THREE.MeshLambertMaterial({ color: 0x7dd3fc }));
+    const top = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x7dd3fc }));
     top.position.y = 0.9;
     grp.add(top);
     const rand = PLOT_POS[Math.floor(Math.random() * PLOT_POS.length)];
@@ -779,13 +809,13 @@ export class GameEngine {
 
   plantCrop(plotIndex: number, seed: SeedDef) {
     const grp = new THREE.Group();
-    const stem = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.6, 0.15), new THREE.MeshLambertMaterial({ color: seed.leafColor }));
+    const stem = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.6, 0.15), new THREE.MeshStandardMaterial({ roughness: 0.88, color: seed.leafColor }));
     stem.position.y = 1.7;
     grp.add(stem);
-    const leaves = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 0.5), new THREE.MeshLambertMaterial({ color: seed.leafColor }));
+    const leaves = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 0.5), new THREE.MeshStandardMaterial({ roughness: 0.88, color: seed.leafColor }));
     leaves.position.y = 2.05;
     grp.add(leaves);
-    const fruit = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshLambertMaterial({ color: seed.color }));
+    const fruit = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshStandardMaterial({ roughness: 0.88, color: seed.color }));
     fruit.position.y = 1.6;
     fruit.visible = false;
     grp.add(fruit);
