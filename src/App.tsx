@@ -102,7 +102,7 @@ export default function App() {
           setTimeout(() => { store.announcement = null; }, 6000);
         } else if (ev.type === 'egg') {
           engineRef.current?.resetEggCooldown();
-          store.setBanner('SECRET CREATOR EGG AVAILABLE NOW!', '#e879f9', 4);
+          store.setBanner('PET HATCHERY IS READY!', '#e879f9', 4);
         } else if (ev.type === 'kick' && (ev.payload.name as string).toLowerCase() === store.state.name.toLowerCase()) {
           store.kicked = true;
         } else if (ev.type === 'ban' && (ev.payload.name as string).toLowerCase() === store.state.name.toLowerCase()) {
@@ -497,10 +497,10 @@ export default function App() {
   const teleport = (dest: 'seeds' | 'garden' | 'sell' | 'pets' | 'water') => {
     const eng = engineRef.current;
     if (!eng) return;
-    if (dest === 'seeds') eng.teleport(-3.2, -16);
-    else if (dest === 'sell') eng.teleport(-3.2, -32);
-    else if (dest === 'pets') eng.teleport(3.2, -32);
-    else if (dest === 'water') eng.teleport(3.2, -16);
+    if (dest === 'seeds') eng.teleport(-3.2, 4);
+    else if (dest === 'sell') eng.teleport(-3.2, -12);
+    else if (dest === 'pets') eng.teleport(3.2, -12);
+    else if (dest === 'water') eng.teleport(3.2, 4);
     else eng.teleport(0, 6);
     sfx.click();
   };
@@ -573,7 +573,7 @@ export default function App() {
     },
     spawnEgg: () => {
       engineRef.current?.resetEggCooldown();
-      store.setBanner('SECRET CREATOR EGG AVAILABLE NOW!', '#e879f9', 4);
+      store.setBanner('PET HATCHERY IS READY!', '#e879f9', 4);
       store.state.eggReadyAt = Date.now();
     },
     announce: (msg) => {
