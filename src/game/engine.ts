@@ -912,6 +912,31 @@ export class GameEngine {
       geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
       const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xff5533, size: 0.6 }));
       grp.add(pts);
+      const meteorMat = new THREE.MeshStandardMaterial({
+        color: kind === 'admin' ? 0xe879f9 : 0xff6b35,
+        emissive: kind === 'admin' ? 0x9d174d : 0xc2410c,
+        emissiveIntensity: 2.2,
+        roughness: 0.25,
+        metalness: 0.05,
+      });
+      const meteorGeo = new THREE.SphereGeometry(0.22, 8, 8);
+      const trailMat = new THREE.MeshBasicMaterial({
+        color: kind === 'admin' ? 0xf0abfc : 0xffb15c,
+        transparent: true,
+        opacity: 0.78,
+      });
+      const trailGeo = new THREE.CylinderGeometry(0.025, 0.12, 2.6, 6);
+      for (let i = 0; i < 22; i++) {
+        const streak = new THREE.Group();
+        const core = new THREE.Mesh(meteorGeo, meteorMat);
+        const tail = new THREE.Mesh(trailGeo, trailMat);
+        tail.position.y = 1.25;
+        streak.add(core, tail);
+        streak.position.set((Math.random() - 0.5) * 110, 12 + Math.random() * 28, (Math.random() - 0.5) * 110);
+        streak.rotation.z = -0.55;
+        streak.userData.fallSpeed = 13 + Math.random() * 12;
+        grp.add(streak);
+      }
       this.rainMat = null;
     } else if (kind === 'rainbow') {
       const geo = new THREE.BufferGeometry();
@@ -1352,6 +1377,16 @@ export class GameEngine {
     const pos = pts.geometry.getAttribute('position') as THREE.BufferAttribute;
     const kind = this.weatherGroup.name;
     const fall = kind === 'storm' ? 25 : 6;
+    if (kind === 'meteor' || kind === 'admin') {
+      for (const streak of this.weatherGroup.children.slice(1)) {
+        streak.position.y -= (streak.userData.fallSpeed ?? 16) * dt;
+        streak.position.x += 5 * dt;
+        streak.position.z += 2.5 * dt;
+        if (streak.position.y < -1) {
+          streak.position.set((Math.random() - 0.5) * 110, 18 + Math.random() * 25, (Math.random() - 0.5) * 110);
+        }
+      }
+    }
     for (let i = 0; i < pos.count; i++) {
       let y = pos.getY(i) - fall * dt;
       if (kind === 'meteor' || kind === 'admin') {
@@ -1368,8 +1403,16 @@ export class GameEngine {
       this.lightningTimer -= dt;
       if (this.lightningTimer <= 0) {
         this.lightningTimer = 1.5 + Math.random() * 3;
-        this.scene.background = new THREE.Color(0xdddddd);
-        setTimeout(() => { if (!this.disposed) this.scene.background = new THREE.Color(0x555566); }, 120);
+        this.scene.background = new THREE.Color(0xe8f3ff);
+        this.sunLight.intensity = 3.4;
+        this.ambientLight.intensity = 0.9;
+        setTimeout(() => {
+          if (!this.disposed) {
+            this.scene.background = this.blendedSky.clone();
+            this.sunLight.intensity = 2.0;
+            this.ambientLight.intensity = 0.42;
+          }
+        }, 110);
       }
     }
   }
