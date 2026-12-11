@@ -17,6 +17,7 @@ export interface AdminActions {
   grantSeed: (id: string) => void;
   grantMythic: () => void;
   grantPet: (p: PetType) => void;
+  grantChiChi: (playerName: string) => Promise<void>;
   spawnEgg: () => void;
   instantGrow: () => void;
   forceRestock: () => void;
@@ -47,6 +48,8 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
   const [target, setTarget] = useState<'current' | 'all' | string>('current');
   const [abuseKind, setAbuseKind] = useState<'admin' | 'meteor' | 'storm' | 'acid' | 'rainbow'>('admin');
   const [abuseDur, setAbuseDur] = useState(45);
+  const [abuseEndsAt, setAbuseEndsAt] = useState<number | null>(null);
+  const [chiChiPlayer, setChiChiPlayer] = useState('');
   const [servers, setServers] = useState<ServerRow[]>([]);
   const [mods, setMods] = useState<string[]>([]);
   const [newMod, setNewMod] = useState('');
@@ -194,11 +197,13 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
                 ))}
                 <input type="number" min={10} max={300} value={abuseDur} onChange={(e) => setAbuseDur(Number(e.target.value))} className="w-20 px-2 py-1.5 rounded-lg bg-black/50 border border-white/20 text-white text-xs outline-none" />
               </div>
+              {abuseEndsAt && abuseEndsAt > now && <div className="col-span-2 rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/10 p-3 text-center"><div className="text-fuchsia-200 text-[10px] font-black uppercase tracking-widest">Admin Abuse Event · Live</div><div className="text-white text-3xl font-black tabular-nums">{Math.floor((abuseEndsAt - now) / 60000)}:{String(Math.ceil((abuseEndsAt - now) / 1000) % 60).padStart(2, '0')}</div><div className="text-white/50 text-[10px]">Time remaining</div></div>}
               <button
-                className={`${btn} bg-purple-700 col-span-2`}
+                className={`${btn} bg-purple-700 col-span-2`
                 onClick={async () => {
                   const label = `${abuseKind === 'admin' ? 'ADMIN ABUSE' : abuseKind === 'meteor' ? 'METEOR SHOWER' : abuseKind === 'acid' ? 'ACID RAIN' : abuseKind === 'rainbow' ? 'RAINBOW RAIN' : 'THUNDERSTORM'} EVENT HAPPENING NOW!`;
                   actions.triggerWeather(abuseKind, label, abuseDur);
+                  setAbuseEndsAt(Date.now() + abuseDur * 1000);
                   await pushServerEvent('weather', { kind: abuseKind, label, dur: abuseDur }, scopeRoom());
                   addLog(`${label} → ${target === 'all' ? 'ALL SERVERS' : target === 'current' ? 'current' : target}`);
                 }}
@@ -212,6 +217,12 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
               <button className={`${btn} bg-pink-600`} onClick={() => { actions.grantGems(500); addLog('+500 gems'); }}>+500 Gems</button>
               <button className={`${btn} bg-amber-700`} onClick={() => { actions.grantShovel(); addLog('Granted Shovel'); }}>🪏 Shovel</button>
               <button className={`${btn} bg-sky-700`} onClick={() => { actions.grantSuperCan(); addLog('Granted Super Watering Can'); }}>🪣 Super Watering Can</button>
+            </Section>
+
+            <Section title="Limited Edition Rewards">
+              <div className="col-span-2 text-pink-200 text-xs">🍈 Chi Chi Fruit · Limited Edition · Admin-only gift</div>
+              <input value={chiChiPlayer} onChange={(e) => setChiChiPlayer(e.target.value)} placeholder="Exact player name to receive Chi Chi Fruit" className="col-span-2 px-3 py-2 rounded-lg bg-black/50 border border-pink-300/30 text-white text-xs outline-none" />
+              <button className={`${btn} bg-pink-700 col-span-2`} onClick={async () => { if (!chiChiPlayer.trim()) return; await actions.grantChiChi(chiChiPlayer.trim()); addLog(`Granted Limited Chi Chi Fruit to ${chiChiPlayer.trim()}`); setChiChiPlayer(''); }}>🍈 Give Chi Chi Fruit to Player</button>
             </Section>
 
             <Section title="Spawn Any Seed (all 14)">
