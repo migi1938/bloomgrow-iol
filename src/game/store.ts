@@ -22,6 +22,7 @@ export interface GameStateData {
   wateringCanLevel: number;
   hasShovel: boolean;
   plotsUnlocked: number;
+  ownedPlotIndex: number;
   missionsDone: string[];
   activeMission: MissionDef;
   missionCount: number;
@@ -72,6 +73,7 @@ class Store {
       wateringCanLevel: 1,
       hasShovel: false,
       plotsUnlocked: 4,
+      ownedPlotIndex: -1,
       missionsDone: [],
       activeMission: MISSIONS[0],
       missionCount: 0,
@@ -115,6 +117,20 @@ class Store {
     try {
       localStorage.setItem('bloomgrow_plots', JSON.stringify(this.plots));
     } catch { /* storage may be unavailable or full */ }
+  }
+
+  setOwnedPlot(index: number) {
+    if (!Number.isInteger(index) || index < 0 || index > 3) return;
+    const savedCrop = this.plots[index] ?? this.plots.find((crop) => crop !== null) ?? null;
+    this.plots = Array.from({ length: 4 }, (_, i) => i === index ? savedCrop : null);
+    this.state.ownedPlotIndex = index;
+    this.savePlots();
+    this.notify();
+  }
+
+  clearOwnedPlot() {
+    this.state.ownedPlotIndex = -1;
+    this.notify();
   }
 
   private initialStock(r: Rarity): number {
