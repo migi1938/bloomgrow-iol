@@ -376,13 +376,43 @@ export class GameEngine {
       lawn.receiveShadow = true;
       plot.add(lawn);
 
-      // Three generous, rectangular planting beds leave walkable grass aisles.
+      // Three raised, rich-soil beds with timber edging and visible planting furrows.
+      const bedWood = new THREE.MeshStandardMaterial({ color: 0x9a6538, roughness: 0.94 });
+      const furrowMat = new THREE.MeshStandardMaterial({ color: 0x57351f, roughness: 1 });
       for (const x of [-8, 0, 8]) {
         const bed = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.28, 18), dirtMat);
         bed.position.set(x, 1.12, 0);
         bed.castShadow = true;
         bed.receiveShadow = true;
         plot.add(bed);
+        // Four subtle furrows make each bed read as a real planted garden row.
+        for (const fx of [-1.35, -0.45, 0.45, 1.35]) {
+          const furrow = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.035, 16.9), furrowMat);
+          furrow.position.set(x + fx, 1.28, 0);
+          plot.add(furrow);
+        }
+        // Raised wooden borders around the soil.
+        for (const z of [-9.15, 9.15]) {
+          const rim = new THREE.Mesh(new THREE.BoxGeometry(5.05, 0.22, 0.22), bedWood);
+          rim.position.set(x, 1.3, z);
+          rim.castShadow = true;
+          plot.add(rim);
+        }
+        for (const side of [-1, 1]) {
+          const rim = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 18.2), bedWood);
+          rim.position.set(x + side * 2.42, 1.3, 0);
+          rim.castShadow = true;
+          plot.add(rim);
+        }
+      }
+      // Flat stepping stones create a tidy path from the gate into the garden.
+      const stoneMat = new THREE.MeshStandardMaterial({ color: 0xb8b6a5, roughness: 1 });
+      for (let n = 0; n < 5; n++) {
+        const stone = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.15), stoneMat);
+        stone.position.set(inward * (n % 2 ? 4.4 : 5.8), 1.13, -5 + n * 2.5);
+        stone.rotation.y = (n % 2 ? 0.12 : -0.1);
+        stone.receiveShadow = true;
+        plot.add(stone);
       }
 
       // Watered soil overlay follows the bed nearest the entrance.
@@ -405,6 +435,20 @@ export class GameEngine {
           r.position.set(x, y, z);
           r.castShadow = true;
           plot.add(r);
+        }
+        // Closely spaced wooden pickets give the fence a classic garden look.
+        const horizontal = w >= d;
+        const length = horizontal ? w : d;
+        const count = Math.max(2, Math.floor(length / 2.35));
+        for (let n = 1; n < count; n++) {
+          const offset = -length / 2 + (length * n) / count;
+          const picket = new THREE.Mesh(
+            new THREE.BoxGeometry(horizontal ? 0.16 : 0.2, 0.82, horizontal ? 0.2 : 0.16),
+            rail
+          );
+          picket.position.set(x + (horizontal ? offset : 0), 1.82, z + (horizontal ? 0 : offset));
+          picket.castShadow = true;
+          plot.add(picket);
         }
       };
       for (const x of [-17, 17]) {
