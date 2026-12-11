@@ -730,7 +730,7 @@ export class GameEngine {
     grp.add(this.legL);
     const shoeMat = new THREE.MeshStandardMaterial({ color: 0x202b38, roughness: 0.72 });
     const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.55), shoeMat);
-    shoeL.position.set(-0.25, 0.24, 0.09);
+    shoeL.position.set(0, -0.72, 0.09);
     shoeL.castShadow = true;
     this.legL.add(shoeL);
     this.legR = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 0.35), pants);
@@ -738,7 +738,7 @@ export class GameEngine {
     this.legR.geometry.translate(0, -0.35, 0);
     grp.add(this.legR);
     const shoeR = shoeL.clone();
-    shoeR.position.x = 0.25;
+    shoeR.position.x = 0;
     this.legR.add(shoeR);
 
     this.handGroup = this.armR;
