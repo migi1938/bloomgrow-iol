@@ -2,13 +2,13 @@ export type Rarity = 'Common' | 'Uncommon' | 'Rare' | 'Epic' | 'Legendary' | 'My
 export type MutationType = 'Golden' | 'Giant' | 'Rainbow' | 'Shocked';
 export type PetType = 'Bee' | 'Fox' | 'Dragonfly' | 'Turtle' | 'Owl' | 'Unicorn';
 export type EggType = 'Common' | 'Uncommon' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic';
-export const EGG_TYPES: { type: EggType; price: number; emoji: string; color: string; chances: string; pets: PetType[] }[] = [
-  { type: 'Common', price: 100, emoji: '🥚', color: '#9ca3af', chances: 'Bee 100%', pets: ['Bee'] },
-  { type: 'Uncommon', price: 250, emoji: '🟢', color: '#4ade80', chances: 'Bee 60% · Fox 40%', pets: ['Bee', 'Fox'] },
-  { type: 'Rare', price: 500, emoji: '🔵', color: '#60a5fa', chances: 'Fox 55% · Dragonfly 45%', pets: ['Fox', 'Dragonfly'] },
-  { type: 'Epic', price: 1000, emoji: '🟣', color: '#c084fc', chances: 'Dragonfly 55% · Turtle 45%', pets: ['Dragonfly', 'Turtle'] },
-  { type: 'Legendary', price: 2500, emoji: '🟡', color: '#fbbf24', chances: 'Turtle 60% · Owl 40%', pets: ['Turtle', 'Owl'] },
-  { type: 'Mythic', price: 6000, emoji: '💖', color: '#f472b6', chances: 'Owl 50% · Unicorn 50%', pets: ['Owl', 'Unicorn'] },
+export const EGG_TYPES: { type: EggType; price: number; emoji: string; color: string; chances: string; pets: PetType[]; weights: number[] }[] = [
+  { type: 'Common', price: 100, emoji: '🥚', color: '#9ca3af', chances: 'Bee 100%', pets: ['Bee'], weights: [100] },
+  { type: 'Uncommon', price: 250, emoji: '🟢', color: '#4ade80', chances: 'Bee 60% · Fox 40%', pets: ['Bee', 'Fox'], weights: [60, 40] },
+  { type: 'Rare', price: 500, emoji: '🔵', color: '#60a5fa', chances: 'Fox 55% · Dragonfly 45%', pets: ['Fox', 'Dragonfly'], weights: [55, 45] },
+  { type: 'Epic', price: 1000, emoji: '🟣', color: '#c084fc', chances: 'Dragonfly 55% · Turtle 45%', pets: ['Dragonfly', 'Turtle'], weights: [55, 45] },
+  { type: 'Legendary', price: 2500, emoji: '🟡', color: '#fbbf24', chances: 'Turtle 60% · Owl 40%', pets: ['Turtle', 'Owl'], weights: [60, 40] },
+  { type: 'Mythic', price: 6000, emoji: '💖', color: '#f472b6', chances: 'Owl 50% · Unicorn 50%', pets: ['Owl', 'Unicorn'], weights: [50, 50] },
 ];
 
 export interface SeedDef {
