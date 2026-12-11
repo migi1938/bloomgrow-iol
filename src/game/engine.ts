@@ -1153,7 +1153,8 @@ export class GameEngine {
         old.material.map?.dispose();
       }
       this.plotOwnerSprites[i] = null;
-      const label = name ? name.toUpperCase().slice(0, 16) : 'AVAILABLE';
+      const isMine = !!name && name.toLowerCase() === store.state.name.toLowerCase();
+      const label = isMine ? 'YOUR PLOT' : name ? `OWNED BY ${name.toUpperCase().slice(0, 11)}` : 'AVAILABLE';
       this.makeTextSprite(label, name ? '#ffffff' : '#c8f5c2', 18, '#24351f').then((sp) => {
         if (this.disposed) {
           sp.material.dispose();
