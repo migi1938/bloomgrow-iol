@@ -452,7 +452,7 @@ export class GameEngine {
       this.plots[i] = plot;
       this.cropVisuals[i] = null;
 
-      this.makeTextSprite(`PLOT ${i + 1} · OPEN`, '#fff1cf', 30, '#38210f').then((sp) => {
+      this.makeTextSprite('THIS IS YOUR PLOT', '#fff1cf', 22, '#38210f').then((sp) => {
         sp.position.set(cx + signX, 2.28, cz + 3.68);
         sp.scale.set(3.1, 0.62, 1);
         if (!this.disposed) this.scene.add(sp);
