@@ -46,7 +46,8 @@ export class GameEngine {
   clock = new THREE.Clock();
   keys = new Set<string>();
   yaw = 0;
-  pitch = 0.32;
+  pitch = 0.42;
+  cameraDistance = 7.5;
   player!: THREE.Group;
   handGroup!: THREE.Mesh;
   playerPos = new THREE.Vector3(0, 0, 6);
@@ -868,12 +869,18 @@ export class GameEngine {
     window.addEventListener('keyup', this.onKeyUp);
     const el = this.renderer.domElement;
     el.addEventListener('mousedown', this.onMouseDown);
+    el.addEventListener('wheel', this.onCameraWheel, { passive: false });
     window.addEventListener('mouseup', this.onMouseUp);
     window.addEventListener('mousemove', this.onMouseMove);
     window.addEventListener('resize', this.onResize);
     window.addEventListener('blur', this.onBlur);
     el.addEventListener('contextmenu', (e) => e.preventDefault());
   }
+
+  private onCameraWheel = (e: WheelEvent) => {
+    e.preventDefault();
+    this.cameraDistance = THREE.MathUtils.clamp(this.cameraDistance + Math.sign(e.deltaY) * 0.7, 5, 13);
+  };
 
   private onBlur = () => {
     this.keys.clear();
@@ -1036,12 +1043,12 @@ export class GameEngine {
     if (this.legL) this.legL.rotation.x = swing;
     if (this.legR) this.legR.rotation.x = -swing;
 
-    const camDist = 7;
+    const camDist = this.cameraDistance;
     const cx = this.playerPos.x + Math.sin(this.yaw) * Math.cos(this.pitch) * camDist;
     const cz = this.playerPos.z + Math.cos(this.yaw) * Math.cos(this.pitch) * camDist;
     const cy = this.playerPos.y + 3 + Math.sin(this.pitch) * camDist;
-    this.camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.2);
-    this.camera.lookAt(this.playerPos.x, this.playerPos.y + 2, this.playerPos.z);
+    this.camera.position.lerp(new THREE.Vector3(cx, cy, cz), 0.16);
+    this.camera.lookAt(this.playerPos.x, this.playerPos.y + 1.9, this.playerPos.z);
   }
 
   private updatePets(dt: number) {
@@ -1209,6 +1216,7 @@ export class GameEngine {
     window.removeEventListener('blur', this.onBlur);
     const el = this.renderer.domElement;
     el.removeEventListener('mousedown', this.onMouseDown);
+    el.removeEventListener('wheel', this.onCameraWheel);
     this.renderer.dispose();
     if (el.parentElement) el.parentElement.removeChild(el);
   }
