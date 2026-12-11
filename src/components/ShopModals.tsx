@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { store } from '../game/store';
-import { SEEDS, RARITY_COLORS, PETS, type PetType, type Rarity, RESTOCK_INTERVAL_SEC, SHOVEL_PRICE, PLOT_UNLOCK_COSTS, MAX_PLOTS } from '../game/config';
+import { SEEDS, RARITY_COLORS, PETS, EGG_TYPES, type EggType, type PetType, type Rarity, RESTOCK_INTERVAL_SEC, SHOVEL_PRICE, PLOT_UNLOCK_COSTS, MAX_PLOTS } from '../game/config';
 import { sfx } from '../game/audio';
 import { COSMETICS } from '../game/cosmetics';
 
@@ -9,7 +9,7 @@ export interface ShopView {
   hatchedPet?: PetType | null;
 }
 
-export function ShopModal({ view, onClose, onHatch }: { view: ShopView; onClose: () => void; onHatch: (p: PetType | null) => void }) {
+export function ShopModal({ view, onClose, onHatch }: { view: ShopView; onClose: () => void; onHatch: (p: PetType | null, eggType?: EggType) => void }) {
   if (!view.kind) return null;
   return (
     <div className="absolute inset-0 z-40 bg-black/50 flex items-center justify-center pointer-events-auto" onClick={onClose}>
@@ -367,7 +367,9 @@ function Backpack() {
   );
 }
 
-function EggView({ onHatch }: { onHatch: (p: PetType | null) => void }) {
+function EggView({ onHatch }: { onHatch: (p: PetType | null, eggType?: EggType) => void }) {
+  const [selected, setSelected] = useState<EggType>('Common');
+  const egg = EGG_TYPES.find((e) => e.type === selected)!;
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -378,21 +380,23 @@ function EggView({ onHatch }: { onHatch: (p: PetType | null) => void }) {
   const remain = Math.max(0, Math.ceil((readyAt - now) / 1000));
   return (
     <div className="text-center">
-      <Title color="#f0abfc">🥚 Secret Creator Egg</Title>
-      <div className="text-8xl my-4" style={{ filter: ready ? 'drop-shadow(0 0 20px #e879f9)' : 'grayscale(1) opacity(0.4)' }}>🥚</div>
+      <Title color="#f0abfc">🥚 Pet Egg Hatchery</Title>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 my-4">{EGG_TYPES.map((item) => <button key={item.type} onClick={() => setSelected(item.type)} className={`rounded-xl p-3 border-2 text-left ${selected === item.type ? 'border-white bg-white/15' : 'border-white/10 bg-black/20'}`}><div className="text-2xl">{item.emoji}</div><div className="font-extrabold text-sm" style={{ color: item.color }}>{item.type}</div><div className="text-white/70 text-xs">{item.price.toLocaleString()} coins</div><div className="text-white/50 text-[10px] mt-1">{item.chances}</div></button>)}</div>
+      <div className="text-6xl my-3" style={{ filter: ready ? `drop-shadow(0 0 20px ${egg.color})` : 'grayscale(1) opacity(0.4)' }}>{egg.emoji}</div>
+      <div className="text-white/70 text-xs mb-3">Possible pets: {egg.pets.map((p) => PETS[p].name).join(' / ')}</div>
       {ready ? (
         <button
-          onClick={() => onHatch(null)}
+          onClick={() => onHatch(null, selected)}
           className="px-8 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-purple-500 text-white font-extrabold text-lg cursor-pointer hover:brightness-110 shadow-lg"
         >
-          HATCH!
+          HATCH {egg.type.toUpperCase()} · {egg.price.toLocaleString()} COINS
         </button>
       ) : (
         <div className="text-white/70 font-bold">
           Recharging... {Math.floor(remain / 60)}:{String(remain % 60).padStart(2, '0')}
         </div>
       )}
-      <p className="text-white/50 text-xs mt-4">The Creator Egg grants a random pet that follows you and boosts mutation odds.</p>
+      <p className="text-white/50 text-xs mt-4">Choose an egg tier to see its pets and hatch chances. Higher tiers cost more and unlock rarer pets.</p>
     </div>
   );
 }
