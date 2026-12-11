@@ -199,7 +199,7 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
               </div>
               {abuseEndsAt && abuseEndsAt > now && <div className="col-span-2 rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/10 p-3 text-center"><div className="text-fuchsia-200 text-[10px] font-black uppercase tracking-widest">Admin Abuse Event · Live</div><div className="text-white text-3xl font-black tabular-nums">{Math.floor((abuseEndsAt - now) / 60000)}:{String(Math.ceil((abuseEndsAt - now) / 1000) % 60).padStart(2, '0')}</div><div className="text-white/50 text-[10px]">Time remaining</div></div>}
               <button
-                className={`${btn} bg-purple-700 col-span-2`
+                className={`${btn} bg-purple-700 col-span-2`}
                 onClick={async () => {
                   const label = `${abuseKind === 'admin' ? 'ADMIN ABUSE' : abuseKind === 'meteor' ? 'METEOR SHOWER' : abuseKind === 'acid' ? 'ACID RAIN' : abuseKind === 'rainbow' ? 'RAINBOW RAIN' : 'THUNDERSTORM'} EVENT HAPPENING NOW!`;
                   actions.triggerWeather(abuseKind, label, abuseDur);
