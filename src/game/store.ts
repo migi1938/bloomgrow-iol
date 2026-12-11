@@ -47,7 +47,7 @@ const SAVE_INTERVAL = 8000;
 
 class Store {
   state: GameStateData;
-  plots: (PlotCrop | null)[] = Array.from({ length: 6 }, () => null);
+  plots: (PlotCrop | null)[] = Array.from({ length: 4 }, () => null);
   chatOpen = false;
   chatMessages: { name: string; text: string; admin?: boolean }[] = [];
   banner: { text: string; color: string; until: number } | null = null;
@@ -71,7 +71,7 @@ class Store {
       sprinklers: 0,
       wateringCanLevel: 1,
       hasShovel: false,
-      plotsUnlocked: 6,
+      plotsUnlocked: 4,
       missionsDone: [],
       activeMission: MISSIONS[0],
       missionCount: 0,
@@ -99,7 +99,7 @@ class Store {
       if (savedPlots) {
         const parsed = JSON.parse(savedPlots);
         if (Array.isArray(parsed)) {
-          this.plots = Array.from({ length: 6 }, (_, i) => {
+          this.plots = Array.from({ length: 4 }, (_, i) => {
             const crop = parsed[i];
             if (!crop || typeof crop.seedId !== 'string' || !SEED_BY_ID[crop.seedId]) return null;
             const growSec = Math.max(1, Number(crop.growSec) || SEED_BY_ID[crop.seedId].growSec);
@@ -197,7 +197,7 @@ class Store {
     s.sprinklers = d.sprinklers ?? 0;
     s.wateringCanLevel = d.watering_can_level ?? 1;
     s.hasShovel = d.has_shovel ?? false;
-    s.plotsUnlocked = Math.min(6, Math.max(6, d.plots_unlocked ?? 6));
+    s.plotsUnlocked = Math.min(4, Math.max(4, d.plots_unlocked ?? 4));
     s.missionsDone = d.mission_progress ?? [];
     s.hat = d.hat ?? null;
     s.trail = d.trail ?? null;
