@@ -415,7 +415,7 @@ export class GameEngine {
     const towardCenter = shop.pos[0] < 0 ? 1 : -1;
     npc.position.set(shop.pos[0] + towardCenter * 3.5, 1.0, shop.pos[1] + 2.1);
     npc.rotation.y = shop.pos[0] < 0 ? Math.PI / 2 : -Math.PI / 2;
-    npc.name = \`shopkeeper-\${shop.id}\`;
+    npc.name = 'shopkeeper-' + shop.id;
     this.scene.add(npc);
 
     const marker = new THREE.PointLight(shop.color, 0.7, 5);
