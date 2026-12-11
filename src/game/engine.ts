@@ -9,10 +9,10 @@ const TRAIL_COLORS: Record<string, number> = {
   trail_rainbow: 0xec4899,
 };
 
-const ISLAND_RADIUS = 68;
+const ISLAND_RADIUS = 65;
 export const PLOT_POS: [number, number][] = [
-  [-48, -30], [48, -30], [-48, -18], [48, -18], [-48, -6], [48, -6],
-  [-48, 6], [48, 6], [-48, 18], [48, 18], [-48, 30], [48, 30],
+  [-11, -14], [0, -14], [11, -14],
+  [-11, -24], [0, -24], [11, -24],
 ];
 function makeNoiseTexture(baseColor: string, grainColor: string, repeat = 4): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -51,10 +51,10 @@ interface ShopDef {
 }
 
 const SHOPS: ShopDef[] = [
-  { id: 'seed', name: 'SEED STALL', pos: [-3.2, 4], color: 0x8b5cf6, emoji: '🌱' },
-  { id: 'utility', name: 'WATER & GEAR', pos: [3.2, 4], color: 0x38bdf8, emoji: '💧' },
-  { id: 'sell', name: 'SELL STALL', pos: [-3.2, -12], color: 0xf97316, emoji: '💰' },
-  { id: 'egg', name: 'PET HATCHERY', pos: [3.2, -12], color: 0xec4899, emoji: '🐾' },
+  { id: 'seed', name: 'SEED SHOP', pos: [-20, 4], color: 0x8b5cf6, emoji: '🌱' },
+  { id: 'sell', name: 'SELL CROPS', pos: [-20, 16], color: 0xf97316, emoji: '💰' },
+  { id: 'egg', name: 'PET SHOP', pos: [20, 4], color: 0xec4899, emoji: '🐾' },
+  { id: 'utility', name: 'WATER & GEAR', pos: [20, 16], color: 0x38bdf8, emoji: '💧' },
 ];
 
 export interface InteractTarget {
@@ -182,6 +182,15 @@ export class GameEngine {
     dirt.position.y = -1.9;
     this.scene.add(dirt);
 
+    // A second narrow sand shelf gives the island a layered shoreline.
+    const lowerBeach = new THREE.Mesh(
+      new THREE.CylinderGeometry(ISLAND_RADIUS + 0.7, ISLAND_RADIUS + 2.8, 0.55, 40),
+      new THREE.MeshStandardMaterial({ color: 0xc7ad73, map: sandTexture, roughness: 1 })
+    );
+    lowerBeach.position.y = -0.02;
+    lowerBeach.receiveShadow = true;
+    this.scene.add(lowerBeach);
+
     const plaza = new THREE.Mesh(
       new THREE.CylinderGeometry(12.5, 12.5, 0.25, 32),
       new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xd9d4c5 })
@@ -201,6 +210,17 @@ export class GameEngine {
       path.receiveShadow = true;
       this.scene.add(path);
     }
+    // Walkways branch from the central plaza toward the garden and each shop.
+    const walkways: [number, number, number, number][] = [
+      [-15, 5, 16, 2.8], [15, 5, 16, 2.8],
+      [0, -10, 2.8, 18], [-20, 10, 2.8, 12], [20, 10, 2.8, 12],
+    ];
+    walkways.forEach(([x, z, width, depth]) => {
+      const path = new THREE.Mesh(new THREE.BoxGeometry(width, 0.14, depth), stoneMat);
+      path.position.set(x, 1.08, z);
+      path.receiveShadow = true;
+      this.scene.add(path);
+    });
     for (let i = 0; i < 10; i++) {
       const stone = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 0.9), stoneMat);
       const ang = (i / 10) * Math.PI * 2;
@@ -291,7 +311,7 @@ export class GameEngine {
 
   private buildFarm() {
     const dirtMat = new THREE.MeshStandardMaterial({ color: 0x77502e, map: makeNoiseTexture('#77502e', '#352015', 3), roughness: 1 });
-    const wetMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x503620 });
+    const wetMat = new THREE.MeshStandardMaterial({ color: 0x30251d, roughness: 0.38, metalness: 0.02 });
     const postMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xa5713d });
     const railMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xc48a4e });
 
@@ -359,11 +379,11 @@ export class GameEngine {
     const boardPost = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.6, 0.16), postMat);
     boardPost.position.y = 0.8;
     board.add(boardPost);
-    board.position.set(-9, 0, 14);
+    board.position.set(-29, 0, 26);
     this.scene.add(board);
     this.expansionBoard = board;
     this.makeTextSprite('🏗️ PLOT EXPANSION', '#ffd9a0', 52, '#3b2100').then((sp) => {
-      sp.position.set(-9, 3.4, 14);
+      sp.position.set(-29, 3.4, 26);
       this.scene.add(sp);
     });
   }
@@ -382,7 +402,7 @@ export class GameEngine {
   }
 
   isNearExpansionBoard(): boolean {
-    return Math.hypot(this.playerPos.x + 9, this.playerPos.z - 14) < 4;
+    return Math.hypot(this.playerPos.x + 29, this.playerPos.z - 26) < 4;
   }
 
   private async makeTextSprite(text: string, color: string, size: number, stroke = '#000000'): Promise<THREE.Sprite> {
@@ -410,32 +430,66 @@ export class GameEngine {
   }
 
   private buildShops() {
-    // Two shared shop buildings in the center, with two working counters in each.
-    const rows = [
-      { z: 0, color: 0x8b5cf6, shops: SHOPS.filter((s) => s.pos[1] === 4) },
-      { z: -16, color: 0xf97316, shops: SHOPS.filter((s) => s.pos[1] === -12) },
-    ];
-    for (const row of rows) {
+    const wood = new THREE.MeshStandardMaterial({ color: 0x8b5a35, roughness: 0.92 });
+    const stone = new THREE.MeshStandardMaterial({ color: 0x77766f, roughness: 1 });
+    const trim = new THREE.MeshStandardMaterial({ color: 0xe7d3ad, roughness: 0.86 });
+
+    for (const shop of SHOPS) {
+      const leftSide = shop.pos[0] < 0;
+      const inward = leftSide ? 1 : -1;
       const grp = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.BoxGeometry(12, 3.4, 5.2), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x9a6a3f }));
-      base.position.y = 1.7;
-      base.castShadow = true;
-      grp.add(base);
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(13, 0.45, 6), new THREE.MeshStandardMaterial({ roughness: 0.88, color: row.color }));
-      roof.position.y = 3.6;
+
+      const foundation = new THREE.Mesh(new THREE.BoxGeometry(10, 0.55, 8), stone);
+      foundation.position.y = 0.9;
+      foundation.receiveShadow = true;
+      grp.add(foundation);
+
+      const walls = new THREE.Mesh(new THREE.BoxGeometry(9.4, 4.2, 7.4), wood);
+      walls.position.y = 3.0;
+      walls.castShadow = true;
+      walls.receiveShadow = true;
+      grp.add(walls);
+
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 3.2, 4), new THREE.MeshStandardMaterial({ color: shop.color, roughness: 0.9 }));
+      roof.position.y = 6.7;
+      roof.rotation.y = Math.PI / 4;
+      roof.scale.set(1, 1, 0.72);
+      roof.castShadow = true;
       grp.add(roof);
-      const awning = new THREE.Mesh(new THREE.BoxGeometry(13.4, 0.3, 1.4), new THREE.MeshStandardMaterial({ roughness: 0.88, color: row.color }));
-      awning.position.set(0, 3.2, 3.1);
+
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.28, 8.2), new THREE.MeshStandardMaterial({ color: shop.color, roughness: 0.86 }));
+      awning.position.set(inward * 5.0, 4.4, 0);
       grp.add(awning);
-      grp.position.set(0, 0, row.z);
-      this.scene.add(grp);
-      for (const shop of row.shops) {
-        this.buildShopkeeper(shop);
-        this.makeTextSprite(`${shop.emoji} ${shop.name}`, '#ffffff', 56, '#1f2937').then((sp) => {
-          sp.position.set(shop.pos[0], 5.1, shop.pos[1] - 0.8);
-          this.scene.add(sp);
-        });
+
+      const counter = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.05, 4.4), trim);
+      counter.position.set(inward * 4.1, 1.8, 0);
+      counter.castShadow = true;
+      grp.add(counter);
+
+      for (const z of [-2.7, 2.7]) {
+        const window = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 1.65), new THREE.MeshStandardMaterial({ color: 0x8ed3dc, roughness: 0.25, metalness: 0.1 }));
+        window.position.set(inward * 4.78, 3.0, z);
+        grp.add(window);
       }
+
+      grp.position.set(shop.pos[0], 0, shop.pos[1]);
+      this.scene.add(grp);
+
+      const npc = { ...shop, pos: [shop.pos[0] + inward * 3.0, shop.pos[1]] as [number, number] };
+      this.buildShopkeeper(npc);
+      const signText = shop.name;
+      this.makeTextSprite(`${shop.emoji} ${signText}`, '#ffffff', 58, '#342315').then((sp) => {
+        sp.position.set(shop.pos[0], 8.6, shop.pos[1] - 0.2);
+        this.scene.add(sp);
+      });
+
+      const path = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.12, 3.2), stone);
+      path.position.set(shop.pos[0] + inward * 7.4, 1.08, shop.pos[1]);
+      path.receiveShadow = true;
+      this.scene.add(path);
+      const lamp = new THREE.PointLight(shop.color, 0.5, 9);
+      lamp.position.set(shop.pos[0] + inward * 4.5, 5.1, shop.pos[1]);
+      this.scene.add(lamp);
     }
   }
 
@@ -490,7 +544,7 @@ export class GameEngine {
     npc.add(brim);
 
     npc.position.set(shop.pos[0], 1.0, shop.pos[1]);
-    npc.rotation.y = 0;
+    npc.rotation.y = shop.pos[0] < 0 ? Math.PI / 2 : -Math.PI / 2;
     npc.name = 'shopkeeper-' + shop.id;
     this.scene.add(npc);
 
