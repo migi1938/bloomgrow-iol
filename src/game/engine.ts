@@ -353,11 +353,74 @@ export class GameEngine {
       grp.position.set(shop.pos[0], 0, shop.pos[1]);
       grp.rotation.y = shop.pos[0] < 0 ? Math.PI / 2 : -Math.PI / 2;
       this.scene.add(grp);
+      this.buildShopkeeper(shop);
       this.makeTextSprite(`${shop.emoji} ${shop.name}`, '#ffffff', 72, '#1f2937').then((sp) => {
         sp.position.set(shop.pos[0], 5.4, shop.pos[1]);
         this.scene.add(sp);
       });
     }
+  }
+
+
+  private buildShopkeeper(shop: ShopDef) {
+    const npc = new THREE.Group();
+    const skin = new THREE.MeshLambertMaterial({ color: 0xffd0a1 });
+    const shirt = new THREE.MeshLambertMaterial({ color: shop.color });
+    const pants = new THREE.MeshLambertMaterial({ color: 0x26364a });
+    const shoes = new THREE.MeshLambertMaterial({ color: 0x171717 });
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.15, 0.55), shirt);
+    torso.position.y = 1.55;
+    torso.castShadow = true;
+    npc.add(torso);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.82, 0.82), skin);
+    head.position.y = 2.55;
+    head.castShadow = true;
+    npc.add(head);
+
+    const eyeMat = new THREE.MeshLambertMaterial({ color: 0x172033 });
+    for (const x of [-0.18, 0.18]) {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.05), eyeMat);
+      eye.position.set(x, 0.04, 0.42);
+      head.add(eye);
+    }
+    const smile = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.045, 0.04), new THREE.MeshLambertMaterial({ color: 0x9b4545 }));
+    smile.position.set(0, -0.18, 0.43);
+    head.add(smile);
+
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.95, 0.3), skin);
+      arm.position.set(side * 0.64, 1.48, 0);
+      arm.castShadow = true;
+      npc.add(arm);
+
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.85, 0.38), pants);
+      leg.position.set(side * 0.23, 0.48, 0);
+      leg.castShadow = true;
+      npc.add(leg);
+
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.2, 0.5), shoes);
+      shoe.position.set(side * 0.23, 0.12, 0.08);
+      npc.add(shoe);
+    }
+
+    const hat = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.2, 0.95), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+    hat.position.y = 3.05;
+    npc.add(hat);
+    const brim = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.08, 1.25), new THREE.MeshLambertMaterial({ color: 0xf8fafc }));
+    brim.position.y = 2.94;
+    npc.add(brim);
+
+    const towardCenter = shop.pos[0] < 0 ? 1 : -1;
+    npc.position.set(shop.pos[0] + towardCenter * 3.5, 1.0, shop.pos[1] + 2.1);
+    npc.rotation.y = shop.pos[0] < 0 ? Math.PI / 2 : -Math.PI / 2;
+    npc.name = \`shopkeeper-\${shop.id}\`;
+    this.scene.add(npc);
+
+    const marker = new THREE.PointLight(shop.color, 0.7, 5);
+    marker.position.set(npc.position.x, 3.2, npc.position.z);
+    this.scene.add(marker);
   }
 
   private buildEgg() {
