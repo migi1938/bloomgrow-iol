@@ -391,6 +391,25 @@ export class GameEngine {
       this.cropVisuals[i] = null;
     });
 
+    // Small expansion markers identify every usable plot.
+    PLOT_POS.forEach(([px, pz], i) => {
+      const marker = new THREE.Group();
+      const markerPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.5, 0.14), postMat);
+      markerPost.position.y = 0.75;
+      marker.add(markerPost);
+      const markerBoard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.72, 0.16), new THREE.MeshStandardMaterial({ color: 0x80502f, roughness: 0.9 }));
+      markerBoard.position.y = 1.45;
+      marker.add(markerBoard);
+      marker.position.set(px - 5.1, 0, pz + 3.8);
+      this.scene.add(marker);
+      this.makeTextSprite(`PLOT ${i + 1} • OPEN`, '#fff0c4', 28, '#38210f').then((sp) => {
+        sp.position.set(px - 5.1, 1.55, pz + 3.69);
+        sp.scale.set(2.2, 0.55, 1);
+        if (!this.disposed) this.scene.add(sp);
+        else { sp.material.dispose(); if (sp.material.map) sp.material.map.dispose(); }
+      });
+    });
+
     // A clear wooden farm sign sits just beyond the north row of plots.
     const signWood = new THREE.MeshStandardMaterial({ color: 0x704322, roughness: 0.92 });
     const signTrim = new THREE.MeshStandardMaterial({ color: 0xd5a45e, roughness: 0.82 });
@@ -798,12 +817,14 @@ export class GameEngine {
     const grp = new THREE.Group();
     if (kind === 'meteor' || kind === 'admin') {
       const geo = new THREE.BufferGeometry();
-      const n = 300;
+      const n = 1600;
       const posArr = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) {
-        posArr[i * 3] = Math.random() * 70 - 35;
+        const angle = Math.random() * Math.PI * 2;
+        const radius = Math.sqrt(Math.random()) * 63;
+        posArr[i * 3] = Math.cos(angle) * radius;
         posArr[i * 3 + 1] = 10 + Math.random() * 25;
-        posArr[i * 3 + 2] = Math.random() * 70 - 35;
+        posArr[i * 3 + 2] = Math.sin(angle) * radius;
       }
       geo.setAttribute('position', new THREE.BufferAttribute(posArr, 3));
       const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xff5533, size: 0.6 }));
@@ -811,14 +832,16 @@ export class GameEngine {
       this.rainMat = null;
     } else if (kind === 'rainbow') {
       const geo = new THREE.BufferGeometry();
-      const n = 600;
+      const n = 1600;
       const posArr = new Float32Array(n * 3);
       const colArr = new Float32Array(n * 3);
       const c = new THREE.Color();
       for (let i = 0; i < n; i++) {
-        posArr[i * 3] = Math.random() * 70 - 35;
+        const angle = Math.random() * Math.PI * 2;
+        const radius = Math.sqrt(Math.random()) * 63;
+        posArr[i * 3] = Math.cos(angle) * radius;
         posArr[i * 3 + 1] = 5 + Math.random() * 25;
-        posArr[i * 3 + 2] = Math.random() * 70 - 35;
+        posArr[i * 3 + 2] = Math.sin(angle) * radius;
         c.setHSL(Math.random(), 0.9, 0.6);
         colArr[i * 3] = c.r; colArr[i * 3 + 1] = c.g; colArr[i * 3 + 2] = c.b;
       }
@@ -830,7 +853,7 @@ export class GameEngine {
     } else {
       const color = kind === 'acid' ? 0x84cc16 : 0x88ccff;
       const geo = new THREE.BufferGeometry();
-      const n = 800;
+      const n = 1600;
       const posArr = new Float32Array(n * 3);
       for (let i = 0; i < n; i++) {
         posArr[i * 3] = Math.random() * 70 - 35;
