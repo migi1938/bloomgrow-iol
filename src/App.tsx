@@ -186,6 +186,7 @@ export default function App() {
       if (t.shop.id === 'seed') setModal({ kind: 'seed' });
       else if (t.shop.id === 'sell') setModal({ kind: 'sell' });
       else if (t.shop.id === 'utility') setModal({ kind: 'utility' });
+      else if (t.shop.id === 'egg') handleEgg();
     } else if (t.kind === 'egg') {
       setModal({ kind: 'egg' });
     } else if (t.kind === 'board') {
@@ -470,11 +471,13 @@ export default function App() {
     engineRef.current?.refreshCosmetics();
   }, [force]);
 
-  const teleport = (dest: 'seeds' | 'garden' | 'sell') => {
+  const teleport = (dest: 'seeds' | 'garden' | 'sell' | 'pets' | 'water') => {
     const eng = engineRef.current;
     if (!eng) return;
-    if (dest === 'seeds') eng.teleport(-16, -10);
-    else if (dest === 'sell') eng.teleport(16, 10);
+    if (dest === 'seeds') eng.teleport(-18, -9);
+    else if (dest === 'sell') eng.teleport(-18, 9);
+    else if (dest === 'pets') eng.teleport(18, -9);
+    else if (dest === 'water') eng.teleport(18, 9);
     else eng.teleport(0, 6);
     sfx.click();
   };
