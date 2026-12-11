@@ -159,6 +159,7 @@ export class GameEngine {
   private blendedFog = new THREE.Color();
   private foliageGroups: THREE.Group[] = [];
   private shorelineWaves: THREE.Mesh[] = [];
+  private plotOwnerSprites: (THREE.Sprite | null)[] = [null, null, null, null];
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -1143,6 +1144,32 @@ export class GameEngine {
     }
   }
 
+  setPlotOwners(owners: (string | null)[]) {
+    owners.forEach((name, i) => {
+      const old = this.plotOwnerSprites[i];
+      if (old) {
+        this.scene.remove(old);
+        old.material.dispose();
+        old.material.map?.dispose();
+      }
+      this.plotOwnerSprites[i] = null;
+      const label = name ? name.toUpperCase().slice(0, 16) : 'AVAILABLE';
+      this.makeTextSprite(label, name ? '#ffffff' : '#c8f5c2', 18, '#24351f').then((sp) => {
+        if (this.disposed) {
+          sp.material.dispose();
+          sp.material.map?.dispose();
+          return;
+        }
+        const [cx, cz] = YARD_POS[i];
+        const signX = (cx < 0 ? 17 : -17) + (cx < 0 ? 2.4 : -2.4);
+        sp.position.set(cx + signX, 1.53, cz + 3.68);
+        sp.scale.set(2.7, 0.34, 1);
+        this.scene.add(sp);
+        this.plotOwnerSprites[i] = sp;
+      });
+    });
+  }
+
   getInteractTarget(): InteractTarget | null {
     const px = this.playerPos.x, pz = this.playerPos.z;
     let best: InteractTarget | null = null;
@@ -1155,6 +1182,7 @@ export class GameEngine {
       if (!best || d < best.distance) best = { kind: 'board', label: 'PLOT EXPANSION', distance: d };
     }
     for (let i = 0; i < PLOT_POS.length; i++) {
+      if (i !== store.state.ownedPlotIndex) continue;
       if (i >= store.state.plotsUnlocked) continue;
       const [x, z] = PLOT_POS[i];
       const d = Math.hypot(px - x, pz - z);
@@ -1347,7 +1375,8 @@ export class GameEngine {
       // Inner fence has a real opening for the gate; rails stop on either side.
       const innerX = cx < 0 ? 17 : -17;
       if (Math.abs(lx - innerX) < radius && Math.abs(lz) <= 13) {
-        if (Math.abs(lz) > 3.1) return true;
+        const yardIndex = YARD_POS.findIndex(([gx, gz]) => gx === cx && gz === cz);
+        if (Math.abs(lz) > 3.1 || yardIndex !== store.state.ownedPlotIndex) return true;
       }
     }
     return false;
