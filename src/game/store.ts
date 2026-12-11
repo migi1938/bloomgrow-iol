@@ -47,7 +47,7 @@ const SAVE_INTERVAL = 8000;
 
 class Store {
   state: GameStateData;
-  plots: (PlotCrop | null)[] = Array.from({ length: 12 }, () => null);
+  plots: (PlotCrop | null)[] = Array.from({ length: 6 }, () => null);
   chatOpen = false;
   chatMessages: { name: string; text: string; admin?: boolean }[] = [];
   banner: { text: string; color: string; until: number } | null = null;
@@ -197,7 +197,7 @@ class Store {
     s.sprinklers = d.sprinklers ?? 0;
     s.wateringCanLevel = d.watering_can_level ?? 1;
     s.hasShovel = d.has_shovel ?? false;
-    s.plotsUnlocked = Math.min(12, Math.max(6, d.plots_unlocked ?? 6));
+    s.plotsUnlocked = Math.min(6, Math.max(6, d.plots_unlocked ?? 6));
     s.missionsDone = d.mission_progress ?? [];
     s.hat = d.hat ?? null;
     s.trail = d.trail ?? null;
