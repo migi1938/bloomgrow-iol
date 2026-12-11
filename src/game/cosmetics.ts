@@ -24,6 +24,7 @@ export interface GameSettings {
   muted: boolean;
   fov: number;
   quality: 'low' | 'medium' | 'high';
+  fpsLimit: 30 | 60 | 120 | 0;
   hideOtherPets: boolean;
   keybinds: Record<string, string>;
 }
@@ -34,6 +35,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   muted: false,
   fov: 75,
   quality: 'high',
+  fpsLimit: 0,
   hideOtherPets: false,
   keybinds: {
     forward: 'KeyW',
