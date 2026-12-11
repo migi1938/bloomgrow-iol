@@ -119,7 +119,7 @@ export class GameEngine {
   cameraDistance = 7.5;
   player!: THREE.Group;
   handGroup!: THREE.Mesh;
-  playerPos = new THREE.Vector3(0, 0, 6);
+  playerPos = new THREE.Vector3(0, 1.09, 6);
   velY = 0;
   onGround = true;
   dragging = false;
@@ -1109,7 +1109,7 @@ export class GameEngine {
   }
 
   teleport(x: number, z: number) {
-    this.playerPos.set(x, 0, z);
+    this.playerPos.set(x, this.getGroundHeight(x, z), z);
     this.player.position.copy(this.playerPos);
   }
 
@@ -1249,6 +1249,41 @@ export class GameEngine {
     this.trailCubes = this.trailCubes.filter((c) => c.userData.life > 0);
   }
 
+  // Return the top surface height for the island, center path, and raised garden lawns.
+  private getGroundHeight(x: number, z: number): number {
+    if (Math.abs(x) <= 10.2 && Math.abs(z) <= 56) return 1.09;
+    for (const [cx, cz] of YARD_POS) {
+      if (Math.abs(x - cx) <= 17 && Math.abs(z - cz) <= 13) return 1.06;
+    }
+    return 0.9;
+  }
+
+  // Fence collision uses the same dimensions as the visible yard rails.
+  private hitsGardenFence(x: number, z: number): boolean {
+    const radius = 0.72;
+    for (const [cx, cz] of YARD_POS) {
+      const lx = x - cx;
+      const lz = z - cz;
+      const withinZ = Math.abs(lz) <= 13 + radius;
+      const withinX = Math.abs(lx) <= 17 + radius;
+      if (!withinX || !withinZ) continue;
+
+      // Front/back rails run the full width of each yard.
+      if (Math.abs(Math.abs(lz) - 13) < radius && Math.abs(lx) <= 17) return true;
+
+      // Outer side is fully fenced.
+      const outerX = cx < 0 ? -17 : 17;
+      if (Math.abs(lx - outerX) < radius && Math.abs(lz) <= 13) return true;
+
+      // Inner fence has a real opening for the gate; rails stop on either side.
+      const innerX = cx < 0 ? 17 : -17;
+      if (Math.abs(lx - innerX) < radius && Math.abs(lz) <= 13) {
+        if (Math.abs(lz) > 3.1) return true;
+      }
+    }
+    return false;
+  }
+
   private movePlayer(dt: number) {
     const speed = 8;
     const k = this.keys;
@@ -1262,11 +1297,14 @@ export class GameEngine {
       const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
       const wx = dir.x * cos + dir.z * sin;
       const wz = -dir.x * sin + dir.z * cos;
-      const nextX = this.playerPos.x + wx * speed * dt;
-      const nextZ = this.playerPos.z + wz * speed * dt;
-      // Stay inside the square 120 x 120 island.
-      this.playerPos.x = THREE.MathUtils.clamp(nextX, -58, 58);
-      this.playerPos.z = THREE.MathUtils.clamp(nextZ, -58, 58);
+      const nextX = THREE.MathUtils.clamp(this.playerPos.x + wx * speed * dt, -58, 58);
+      const nextZ = THREE.MathUtils.clamp(this.playerPos.z + wz * speed * dt, -58, 58);
+
+      // Resolve each axis separately so players slide along fences instead of getting stuck.
+      const canMoveX = !this.hitsGardenFence(nextX, this.playerPos.z);
+      const canMoveZ = !this.hitsGardenFence(this.playerPos.x, nextZ);
+      if (canMoveX) this.playerPos.x = nextX;
+      if (canMoveZ) this.playerPos.z = nextZ;
       this.bobTime += dt * 10;
     }
     if (k.has(this.kb('jump')) && this.onGround) {
@@ -1275,8 +1313,9 @@ export class GameEngine {
     }
     this.velY -= 22 * dt;
     this.playerPos.y += this.velY * dt;
-    if (this.playerPos.y <= 0) {
-      this.playerPos.y = 0;
+    const floorY = this.getGroundHeight(this.playerPos.x, this.playerPos.z);
+    if (this.playerPos.y <= floorY) {
+      this.playerPos.y = floorY;
       this.velY = 0;
       this.onGround = true;
     }
