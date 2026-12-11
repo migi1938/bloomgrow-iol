@@ -24,10 +24,10 @@ interface ShopDef {
 }
 
 const SHOPS: ShopDef[] = [
-  { id: 'seed', name: 'SEED STALL', pos: [-3.2, -16], color: 0x8b5cf6, emoji: '🌱' },
-  { id: 'utility', name: 'WATER & GEAR', pos: [3.2, -16], color: 0x38bdf8, emoji: '💧' },
-  { id: 'sell', name: 'SELL STALL', pos: [-3.2, -32], color: 0xf97316, emoji: '💰' },
-  { id: 'egg', name: 'PET HATCHERY', pos: [3.2, -32], color: 0xec4899, emoji: '🐾' },
+  { id: 'seed', name: 'SEED STALL', pos: [-3.2, 4], color: 0x8b5cf6, emoji: '🌱' },
+  { id: 'utility', name: 'WATER & GEAR', pos: [3.2, 4], color: 0x38bdf8, emoji: '💧' },
+  { id: 'sell', name: 'SELL STALL', pos: [-3.2, -12], color: 0xf97316, emoji: '💰' },
+  { id: 'egg', name: 'PET HATCHERY', pos: [3.2, -12], color: 0xec4899, emoji: '🐾' },
 ];
 
 export interface InteractTarget {
@@ -98,7 +98,6 @@ export class GameEngine {
     this.buildFarm();
     this.buildShops();
     this.buildPlayer();
-    this.buildEgg();
     this.buildSkyDecor();
 
     this.bindEvents();
@@ -264,13 +263,13 @@ export class GameEngine {
 
     const signMat = new THREE.MeshLambertMaterial({ color: 0xffd54f, emissive: 0xa8791a, emissiveIntensity: 0.8 });
     const sign = new THREE.Mesh(new THREE.BoxGeometry(7.5, 1.3, 0.3), signMat);
-    sign.position.set(0, 5.4, -12.5);
+    sign.position.set(0, 5.4, -30.5);
     this.scene.add(sign);
     const glow = new THREE.PointLight(0xffd94d, 1.4, 12);
-    glow.position.set(0, 5.6, -11.8);
+    glow.position.set(0, 5.6, -29.8);
     this.scene.add(glow);
     this.makeTextSprite('YOUR FARM', '#fff8c9', 110, '#6b4300').then((sp) => {
-      sp.position.set(0, 5.5, -12.2);
+      sp.position.set(0, 5.5, -30.2);
       this.scene.add(sp);
     });
     this.refreshFarmSign();
@@ -297,7 +296,7 @@ export class GameEngine {
 
   refreshFarmSign() {
     this.makeTextSprite(`${store.state.name}'s Farm`, '#ffffff', 72, '#1f2937').then((sp) => {
-      sp.position.set(0, 4.4, -12.2);
+      sp.position.set(0, 4.4, -30.2);
       this.scene.add(sp);
     });
   }
@@ -337,8 +336,8 @@ export class GameEngine {
   private buildShops() {
     // Two shared shop buildings in the center, with two working counters in each.
     const rows = [
-      { z: -20, color: 0x8b5cf6, shops: SHOPS.filter((s) => s.pos[1] === -16) },
-      { z: -36, color: 0xf97316, shops: SHOPS.filter((s) => s.pos[1] === -32) },
+      { z: 0, color: 0x8b5cf6, shops: SHOPS.filter((s) => s.pos[1] === 4) },
+      { z: -16, color: 0xf97316, shops: SHOPS.filter((s) => s.pos[1] === -12) },
     ];
     for (const row of rows) {
       const grp = new THREE.Group();
@@ -424,33 +423,7 @@ export class GameEngine {
     this.scene.add(marker);
   }
 
-  private buildEgg() {
-    const grp = new THREE.Group();
-    const pedestal = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.2, 1.5, 0.8, 8),
-      new THREE.MeshLambertMaterial({ color: 0xd4d4d8 })
-    );
-    pedestal.position.y = 0.4;
-    grp.add(pedestal);
-    const egg = new THREE.Mesh(
-      new THREE.SphereGeometry(0.9, 12, 12),
-      new THREE.MeshLambertMaterial({ color: 0xf0abfc, emissive: 0x701a75, emissiveIntensity: 0.6 })
-    );
-    egg.position.y = 1.6;
-    egg.scale.y = 1.35;
-    grp.add(egg);
-    const light = new THREE.PointLight(0xe879f9, 3, 14);
-    light.position.y = 2;
-    grp.add(light);
-    grp.position.set(0, 0, 0);
-    this.scene.add(grp);
-    this.eggGroup = grp;
-    this.eggReadyAt = store.state.eggReadyAt;
-    this.makeTextSprite('🥚 SECRET CREATOR EGG', '#f0abfc', 64, '#3b0764').then((sp) => {
-      sp.position.set(0, 4.2, 0);
-      this.scene.add(sp);
-    });
-  }
+
 
   private buildSkyDecor() {
     for (let i = 0; i < 8; i++) {
