@@ -101,6 +101,7 @@ export class GameEngine {
   sprinklerGroups: THREE.Group[] = [];
   splashParticles: THREE.Points[] = [];
   popupSprites: THREE.Sprite[] = [];
+  private farmSignSprite: THREE.Sprite | null = null;
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -390,17 +391,25 @@ export class GameEngine {
       this.cropVisuals[i] = null;
     });
 
-    const signMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xffd54f, emissive: 0xa8791a, emissiveIntensity: 0.8 });
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(7.5, 1.3, 0.3), signMat);
-    sign.position.set(0, 5.4, -30.5);
+    // A clear wooden farm sign sits just beyond the north row of plots.
+    const signWood = new THREE.MeshStandardMaterial({ color: 0x704322, roughness: 0.92 });
+    const signTrim = new THREE.MeshStandardMaterial({ color: 0xd5a45e, roughness: 0.82 });
+    for (const x of [-2.8, 2.8]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.2, 0.28), signWood);
+      post.position.set(x, 2.1, -33.2);
+      post.castShadow = true;
+      this.scene.add(post);
+    }
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.8, 0.34), signWood);
+    sign.position.set(0, 4.0, -33.2);
+    sign.castShadow = true;
     this.scene.add(sign);
-    const glow = new THREE.PointLight(0xffd94d, 1.4, 12);
-    glow.position.set(0, 5.6, -29.8);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(6.65, 0.16, 0.42), signTrim);
+    trim.position.set(0, 4.92, -33.2);
+    this.scene.add(trim);
+    const glow = new THREE.PointLight(0xffd98a, 0.9, 10);
+    glow.position.set(0, 5.3, -31.8);
     this.scene.add(glow);
-    this.makeTextSprite('YOUR FARM', '#fff8c9', 110, '#6b4300').then((sp) => {
-      sp.position.set(0, 5.5, -30.2);
-      this.scene.add(sp);
-    });
     this.refreshFarmSign();
 
     // Plot Expansion Board at the corner of the farm (next to first plot)
@@ -424,8 +433,20 @@ export class GameEngine {
   private expansionBoard: THREE.Group | null = null;
 
   refreshFarmSign() {
-    this.makeTextSprite(`${store.state.name}'s Farm`, '#ffffff', 72, '#1f2937').then((sp) => {
-      sp.position.set(0, 4.4, -30.2);
+    this.makeTextSprite(`${store.state.name}'s FARM`, '#fff4cf', 64, '#38210f').then((sp) => {
+      if (this.disposed) {
+        sp.material.dispose();
+        if (sp.material.map) sp.material.map.dispose();
+        return;
+      }
+      if (this.farmSignSprite) {
+        this.scene.remove(this.farmSignSprite);
+        this.farmSignSprite.material.dispose();
+        if (this.farmSignSprite.material.map) this.farmSignSprite.material.map.dispose();
+      }
+      sp.position.set(0, 4.05, -32.96);
+      sp.scale.set(5.5, 1.05, 1);
+      this.farmSignSprite = sp;
       this.scene.add(sp);
     });
   }
@@ -951,14 +972,14 @@ export class GameEngine {
       if (d < 4.5 && (!best || d < best.distance)) best = { kind: 'shop', shop, label: shop.name, distance: d };
     }
     if (this.isNearExpansionBoard()) {
-      const d = Math.hypot(this.playerPos.x + 9, this.playerPos.z - 14);
+      const d = Math.hypot(this.playerPos.x + 29, this.playerPos.z - 26);
       if (!best || d < best.distance) best = { kind: 'board', label: 'PLOT EXPANSION', distance: d };
     }
     for (let i = 0; i < PLOT_POS.length; i++) {
       if (i >= store.state.plotsUnlocked) continue;
       const [x, z] = PLOT_POS[i];
       const d = Math.hypot(px - x, pz - z);
-      if (d < 5.6 && (!best || d < best.distance)) {
+      if (d < 6.1 && (!best || d < best.distance)) {
         const crop = store.plots[i];
         const label = crop ? (crop.ready ? `HARVEST ${SEED_BY_ID[crop.seedId]?.name ?? ''}` : `${SEED_BY_ID[crop.seedId]?.name ?? ''} ${Math.floor((Date.now() - crop.plantedAt) / (crop.growSec * 1000) * 100)}%`) : 'PLANT';
         best = { kind: 'plot', plotIndex: i, label, distance: d };
