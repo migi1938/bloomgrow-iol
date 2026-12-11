@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { store } from '../game/store';
 import { SEEDS, RARITY_COLORS, PETS, type PetType, type Rarity, RESTOCK_INTERVAL_SEC, SHOVEL_PRICE, PLOT_UNLOCK_COSTS, MAX_PLOTS } from '../game/config';
 import { sfx } from '../game/audio';
+import { COSMETICS } from '../game/cosmetics';
 
 export interface ShopView {
   kind: 'seed' | 'sell' | 'utility' | 'egg' | 'backpack' | 'plots' | null;
@@ -222,6 +223,16 @@ function UtilityShop() {
     window.dispatchEvent(new CustomEvent('bloomgrow-hatch'));
     force((n) => n + 1);
   };
+  const buyOrEquipSkin = (item: typeof COSMETICS[number]) => {
+    const owned = s.ownedCosmetics.includes(item.id);
+    if (!owned && !store.buyCosmetic(item)) { sfx.error(); return; }
+    const kind = item.kind === 'can_skin' ? 'canSkin' : item.kind;
+    const current = item.kind === 'hat' ? s.hat : item.kind === 'trail' ? s.trail : s.canSkin;
+    store.equipCosmetic(kind, current === item.id ? null : item.id);
+    window.dispatchEvent(new CustomEvent('bloomgrow-cosmetic'));
+    sfx.reward();
+    force((n) => n + 1);
+  };
   const buyShovel = () => {
     if (s.hasShovel) return;
     if (s.coins < SHOVEL_PRICE) { sfx.error(); return; }
@@ -293,6 +304,22 @@ function UtilityShop() {
               ))}
             </div>
           )}
+        </div>
+        <div className="p-3 rounded-xl bg-white/5 border border-pink-400/40">
+          <div className="text-pink-200 font-extrabold text-sm mb-2">✨ Skin Shop · Gems Only</div>
+          <div className="grid grid-cols-2 gap-2">
+            {COSMETICS.map((item) => {
+              const owned = s.ownedCosmetics.includes(item.id);
+              const equipped = item.kind === 'hat' ? s.hat === item.id : item.kind === 'trail' ? s.trail === item.id : s.canSkin === item.id;
+              return (
+                <button key={item.id} onClick={() => buyOrEquipSkin(item)} className="p-2 rounded-lg bg-black/25 border border-white/10 text-left">
+                  <div className="text-white font-bold text-xs">{item.emoji} {item.name}</div>
+                  <div className="text-pink-200 text-xs font-bold">{equipped ? 'EQUIPPED · click to unequip' : owned ? 'OWNED · click to equip' : item.price + ' 💎'}</div>
+                </button>
+              );
+            })}
+          </div>
+          <div className="text-white/50 text-[10px] mt-2">Coins are for seeds, gear and land. Gems are only for cosmetic skins.</div>
         </div>
       </div>
     </div>
