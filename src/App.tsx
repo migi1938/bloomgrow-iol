@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { GameEngine, type InteractTarget } from './game/engine';
 import { store } from './game/store';
 import {
-  SEED_BY_ID, SEEDS, PETS, MUTATION_MULT, RARITY_COLORS,
+  SEED_BY_ID, SEEDS, PETS, EGG_TYPES, MUTATION_MULT, RARITY_COLORS,
   EGG_COOLDOWN_SEC, AD_REWARD_GEMS,
   type PetType, type EggType, type MutationType,
 } from './game/config';
@@ -362,11 +362,12 @@ export default function App() {
   const handleHatch = (eggType: EggType = 'Common') => {
     const eng = engineRef.current;
     if (!eng) return;
-    const egg = (awaitEggTypes => awaitEggTypes.find((e) => e.type === eggType))([{ type: 'Common', price: 100, pets: ['Bee'] }, { type: 'Uncommon', price: 250, pets: ['Bee', 'Fox'] }, { type: 'Rare', price: 500, pets: ['Fox', 'Dragonfly'] }, { type: 'Epic', price: 1000, pets: ['Dragonfly', 'Turtle'] }, { type: 'Legendary', price: 2500, pets: ['Turtle', 'Owl'] }, { type: 'Mythic', price: 6000, pets: ['Owl', 'Unicorn'] }] as { type: EggType; price: number; pets: PetType[] }[])!;
+    const egg = EGG_TYPES.find((e) => e.type === eggType)!;
     if (store.state.coins < egg.price) { store.setBanner(`NEED ${egg.price.toLocaleString()} COINS FOR THIS EGG!`, '#f97316', 3); sfx.error(); return; }
     store.addCoins(-egg.price);
-    const candidates = egg.pets as PetType[];
-    const pick = candidates[Math.floor(Math.random() * candidates.length)];
+    let roll = Math.random() * 100;
+    let pick = egg.pets[egg.pets.length - 1];
+    for (let i = 0; i < egg.pets.length; i++) { roll -= egg.weights[i]; if (roll < 0) { pick = egg.pets[i]; break; } }
     const owned = store.state.pets;
     if (!owned.includes(pick)) owned.push(pick);
     eng.spawnPet(pick);
