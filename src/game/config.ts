@@ -97,11 +97,8 @@ export const EVENT_DURATION_SEC = 60;
 export const AD_REWARD_GEMS = 15;
 export const AD_TIMER_SEC = 15;
 export const SHOVEL_PRICE = 350;
-export const PLOT_UNLOCK_COSTS: { coins: number; gems: number }[] = [
-  { coins: 500, gems: 0 }, { coins: 1000, gems: 0 }, { coins: 2000, gems: 0 },
-  { coins: 4000, gems: 0 }, { coins: 8000, gems: 0 }, { coins: 16000, gems: 0 },
-];
-export const MAX_PLOTS = 12;
+export const PLOT_UNLOCK_COSTS: { coins: number; gems: number }[] = [];
+export const MAX_PLOTS = 6;
 export const ROOM_CODE = 'RC4GT0';
 export const ADMIN_PASSWORD = 'Migi2619';
 export const ADMIN_LOCK_MINUTES = 10;
