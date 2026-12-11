@@ -59,7 +59,6 @@ export class GameEngine {
   plotMeshes: (THREE.Mesh | null)[] = [];
   cropVisuals: (THREE.Group | null)[] = [];
   petGroups: THREE.Group[] = [];
-  eggGroup: THREE.Group | null = null;
   eggReadyAt = 0;
   weatherActive = false;
   weatherGroup: THREE.Group | null = null;
@@ -79,8 +78,8 @@ export class GameEngine {
   constructor(container: HTMLElement) {
     this.container = container;
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x87ceeb);
-    this.scene.fog = new THREE.Fog(0x9edcff, 95, 190);
+    this.scene.background = new THREE.Color(0xa9d9f5);
+    this.scene.fog = new THREE.Fog(0xbad9e8, 115, 220);
 
     const w = container.clientWidth;
     const h = container.clientHeight;
@@ -89,6 +88,9 @@ export class GameEngine {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setSize(w, h);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.12;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
@@ -105,7 +107,7 @@ export class GameEngine {
   }
 
   private buildLights() {
-    const sun = new THREE.DirectionalLight(0xfff4d6, 1.35);
+    const sun = new THREE.DirectionalLight(0xfff1d6, 2.0);
     sun.position.set(25, 35, 12);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
@@ -114,8 +116,8 @@ export class GameEngine {
     sun.shadow.camera.top = 75;
     sun.shadow.camera.bottom = -75;
     this.scene.add(sun);
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-    this.scene.add(new THREE.HemisphereLight(0xd4f0ff, 0x6fb567, 0.7));
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.42));
+    this.scene.add(new THREE.HemisphereLight(0xd9efff, 0x607b43, 0.95));
   }
 
   private buildGround() {
@@ -129,7 +131,7 @@ export class GameEngine {
 
     const sand = new THREE.Mesh(
       new THREE.CylinderGeometry(ISLAND_RADIUS + 1.6, ISLAND_RADIUS + 2.4, 0.7, 28),
-      new THREE.MeshLambertMaterial({ color: 0xeedfa0 })
+      new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xeedfa0 })
     );
     sand.position.y = -0.35;
     sand.receiveShadow = true;
@@ -186,8 +188,8 @@ export class GameEngine {
     }
     for (let i = 0; i < 22; i++) {
       const bush = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.5 + Math.random() * 0.5, 0),
-        new THREE.MeshLambertMaterial({ color: i % 2 ? 0x4fae46 : 0x64c257 })
+        new THREE.DodecahedronGeometry(0.5 + Math.random() * 0.5, 1),
+        new THREE.MeshStandardMaterial({ color: i % 2 ? 0x4fae46 : 0x64c257, roughness: 1 })
       );
       const ang = Math.random() * Math.PI * 2;
       const r = 22 + Math.random() * 23;
@@ -195,21 +197,65 @@ export class GameEngine {
       bush.castShadow = true;
       this.scene.add(bush);
     }
+
+    // Fine grass tufts add natural detail with a single instanced draw call.
+    const bladeGeo = new THREE.ConeGeometry(0.065, 0.34, 4);
+    const bladeMat = new THREE.MeshStandardMaterial({ color: 0x5b963f, roughness: 1 });
+    const grassTufts = new THREE.InstancedMesh(bladeGeo, bladeMat, 520);
+    const dummy = new THREE.Object3D();
+    let placed = 0;
+    let attempts = 0;
+    while (placed < 520 && attempts < 2400) {
+      attempts++;
+      const ang = Math.random() * Math.PI * 2;
+      const radius = 15 + Math.random() * 48;
+      const x = Math.cos(ang) * radius;
+      const z = Math.sin(ang) * radius;
+      if (Math.hypot(x, z) > ISLAND_RADIUS - 4 || Math.hypot(x, z) < 14) continue;
+      if (PLOT_POS.some(([px, pz]) => Math.hypot(x - px, z - pz) < 7.3)) continue;
+      dummy.position.set(x, 1.03, z);
+      dummy.rotation.set((Math.random() - 0.5) * 0.18, Math.random() * Math.PI, (Math.random() - 0.5) * 0.18);
+      const scale = 0.65 + Math.random() * 0.8;
+      dummy.scale.set(scale, scale, scale);
+      dummy.updateMatrix();
+      grassTufts.setMatrixAt(placed++, dummy.matrix);
+    }
+    grassTufts.count = placed;
+    grassTufts.castShadow = true;
+    grassTufts.receiveShadow = true;
+    this.scene.add(grassTufts);
   }
 
   private makeTree(): THREE.Group {
     const grp = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.8, 3, 0.8), new THREE.MeshLambertMaterial({ color: 0x8b5a2b }));
-    trunk.position.y = 1.5;
+    const bark = new THREE.MeshStandardMaterial({ color: 0x76502f, roughness: 1 });
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.48, 4.8, 9), bark);
+    trunk.position.y = 2.4;
     trunk.castShadow = true;
+    trunk.receiveShadow = true;
     grp.add(trunk);
-    const leafMat = new THREE.MeshLambertMaterial({ color: 0x3fae3f });
-    for (const [sx, sy, sz, y] of [[3, 3, 3, 3.6], [2.2, 2.2, 2.2, 5.6], [1.4, 1.4, 1.4, 7]] as const) {
-      const lm = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), leafMat);
-      lm.position.y = y;
-      lm.castShadow = true;
-      grp.add(lm);
+    for (const [x, y, z, angle] of [[-0.65, 2.5, 0, -0.7], [0.58, 3.1, 0.1, 0.65], [0.1, 3.5, -0.55, -0.35]] as const) {
+      const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.14, 1.7, 7), bark);
+      branch.position.set(x * 0.55, y, z);
+      branch.rotation.z = angle;
+      branch.castShadow = true;
+      grp.add(branch);
     }
+    const greens = [0x315f32, 0x3e7138, 0x4c803e, 0x5a8b43].map((color) =>
+      new THREE.MeshStandardMaterial({ color, roughness: 0.96 })
+    );
+    const clusters: [number, number, number, number][] = [
+      [0, 4.1, 0, 2.2], [-1.05, 4.5, 0.1, 1.65], [0.95, 4.55, -0.1, 1.75],
+      [0.1, 5.35, 0.75, 1.8], [-0.25, 5.6, -0.75, 1.65], [0.05, 6.3, 0, 1.45],
+    ];
+    clusters.forEach(([x, y, z, size], i) => {
+      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 1), greens[i % greens.length]);
+      crown.position.set(x, y, z);
+      crown.scale.set(1, 0.88 + (i % 3) * 0.08, 1);
+      crown.castShadow = true;
+      crown.receiveShadow = true;
+      grp.add(crown);
+    });
     return grp;
   }
 
@@ -582,15 +628,7 @@ export class GameEngine {
       held.add(grip);
       return;
     }
-    if (seedId === 'secret-egg') {
-      const egg = new THREE.Mesh(
-        new THREE.SphereGeometry(0.28, 10, 8),
-        new THREE.MeshLambertMaterial({ color: 0xf0abfc, emissive: 0x7e22ce, emissiveIntensity: 0.8 })
-      );
-      egg.scale.y = 1.25;
-      held.add(egg);
-      return;
-    }
+
     if (!seedId) {
       // watering can
       const can = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.38, 0.22), new THREE.MeshLambertMaterial({ color: 0x38bdf8 }));
@@ -1056,20 +1094,6 @@ export class GameEngine {
     }
   }
 
-  private updateEgg() {
-    if (!this.eggGroup) return;
-    const ready = this.eggReadyAt <= Date.now();
-    const egg = this.eggGroup.children[1] as THREE.Mesh;
-    const light = this.eggGroup.children[2] as THREE.PointLight;
-    if (ready) {
-      egg.visible = true;
-      egg.rotation.y += 0.02;
-      light.intensity = 3 + Math.sin(Date.now() / 200) * 1.5;
-    } else {
-      egg.visible = false;
-      light.intensity = 0.3;
-    }
-  }
 
   private updateSplash(dt: number) {
     for (const splash of this.splashParticles) {
@@ -1163,7 +1187,6 @@ export class GameEngine {
     this.updatePopups(dt);
     this.updatePets(dt);
     this.updateWeather(dt);
-    this.updateEgg();
     this.updateSprinklers(dt);
     // animate crop visuals (3 stages + mutations)
     for (let i = 0; i < PLOT_POS.length; i++) {
