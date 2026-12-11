@@ -236,6 +236,39 @@ export class GameEngine {
       tree.position.set(Math.cos(ang) * r, 0.9, Math.sin(ang) * r);
       this.scene.add(tree);
     }
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x777c79, roughness: 1 });
+    const lanternMetal = new THREE.MeshStandardMaterial({ color: 0x3f4542, metalness: 0.55, roughness: 0.48 });
+    const lanternGlass = new THREE.MeshStandardMaterial({ color: 0xffd68a, emissive: 0xffa52e, emissiveIntensity: 1.2, roughness: 0.3 });
+    for (let i = 0; i < 18; i++) {
+      const angle = (i / 18) * Math.PI * 2 + 0.08;
+      const radius = ISLAND_RADIUS - 5.2 - (i % 3) * 1.1;
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8 + (i % 4) * 0.22, 1), rockMat);
+      rock.position.set(Math.cos(angle) * radius, 0.9, Math.sin(angle) * radius);
+      rock.rotation.set(Math.random() * 0.4, Math.random() * Math.PI, Math.random() * 0.4);
+      rock.scale.set(1.25, 0.72, 0.9);
+      rock.castShadow = true;
+      rock.receiveShadow = true;
+      this.scene.add(rock);
+    }
+    for (let i = 0; i < 12; i++) {
+      const angle = (i / 12) * Math.PI * 2;
+      const radius = ISLAND_RADIUS - 12;
+      const x = Math.cos(angle) * radius;
+      const z = Math.sin(angle) * radius;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.18, 2.5, 8), lanternMetal);
+      post.position.set(x, 2.1, z);
+      post.castShadow = true;
+      this.scene.add(post);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.16, 0.75), lanternMetal);
+      cap.position.set(x, 3.35, z);
+      this.scene.add(cap);
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.58, 0.42), lanternGlass);
+      glass.position.set(x, 2.95, z);
+      this.scene.add(glass);
+      const glow = new THREE.PointLight(0xffbd63, 0.45, 7);
+      glow.position.set(x, 3.1, z);
+      this.scene.add(glow);
+    }
     for (let i = 0; i < 22; i++) {
       const bush = new THREE.Mesh(
         new THREE.DodecahedronGeometry(0.5 + Math.random() * 0.5, 1),
