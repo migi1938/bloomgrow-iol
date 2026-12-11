@@ -114,6 +114,8 @@ export class GameEngine {
   private nightSun = new THREE.Color(0x8ca8d8);
   private blendedSky = new THREE.Color();
   private blendedFog = new THREE.Color();
+  private foliageGroups: THREE.Group[] = [];
+  private shorelineWaves: THREE.Mesh[] = [];
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -174,6 +176,16 @@ export class GameEngine {
     water.position.y = -0.75;
     water.receiveShadow = true;
     this.scene.add(water);
+    // Soft concentric wave rings make the island feel surrounded by moving water.
+    for (let i = 0; i < 5; i++) {
+      const waveMat = new THREE.MeshBasicMaterial({ color: 0x8ce7f4, transparent: true, opacity: 0.12 - i * 0.014, depthWrite: false, side: THREE.DoubleSide });
+      const wave = new THREE.Mesh(new THREE.TorusGeometry(67.5 + i * 1.8, 0.055, 5, 128), waveMat);
+      wave.rotation.x = -Math.PI / 2;
+      wave.position.y = -0.18 + i * 0.012;
+      wave.userData.phase = i * 1.25;
+      this.scene.add(wave);
+      this.shorelineWaves.push(wave);
+    }
 
     const sand = new THREE.Mesh(
       new THREE.CylinderGeometry(ISLAND_RADIUS + 1.6, ISLAND_RADIUS + 2.4, 0.7, 28),
@@ -341,8 +353,10 @@ export class GameEngine {
       grp.add(branch);
     }
     const greens = [0x315f32, 0x3e7138, 0x4c803e, 0x5a8b43].map((color) =>
-      new THREE.MeshStandardMaterial({ color, roughness: 0.96 })
+      new THREE.MeshStandardMaterial({ color, roughness: 0.96, flatShading: true })
     );
+    const canopy = new THREE.Group();
+    canopy.position.y = 0;
     const clusters: [number, number, number, number][] = [
       [0, 4.1, 0, 2.2], [-1.05, 4.5, 0.1, 1.65], [0.95, 4.55, -0.1, 1.75],
       [0.1, 5.35, 0.75, 1.8], [-0.25, 5.6, -0.75, 1.65], [0.05, 6.3, 0, 1.45],
@@ -353,8 +367,11 @@ export class GameEngine {
       crown.scale.set(1, 0.88 + (i % 3) * 0.08, 1);
       crown.castShadow = true;
       crown.receiveShadow = true;
-      grp.add(crown);
+      canopy.add(crown);
     });
+    canopy.userData.windPhase = Math.random() * Math.PI * 2;
+    grp.add(canopy);
+    this.foliageGroups.push(canopy);
     return grp;
   }
 
@@ -667,7 +684,18 @@ export class GameEngine {
     const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1.2, 0.6), shirt);
     body.position.y = 1.4;
     body.castShadow = true;
+    body.receiveShadow = true;
     grp.add(body);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.2, 0.22, 10), skin);
+    neck.position.y = 2.05;
+    neck.castShadow = true;
+    grp.add(neck);
+    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.12, 0.63), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, roughness: 0.65 }));
+    collar.position.set(0, 1.94, 0);
+    grp.add(collar);
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.23, 0.035), new THREE.MeshStandardMaterial({ color: 0x0e7490, roughness: 0.72 }));
+    pocket.position.set(0.27, 1.55, 0.315);
+    grp.add(pocket);
     const head = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), skin);
     head.position.y = 2.5;
     head.castShadow = true;
@@ -679,6 +707,13 @@ export class GameEngine {
     const e2 = e1.clone();
     e2.position.x = 0.2;
     head.add(e2);
+    const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.045, 0.035), new THREE.MeshStandardMaterial({ color: 0x8b3d35, roughness: 0.9 }));
+    mouth.position.set(0, -0.17, 0.465);
+    head.add(mouth);
+    const hair = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.2, 0.94), new THREE.MeshStandardMaterial({ color: 0x493323, roughness: 0.94 }));
+    hair.position.set(0, 0.47, -0.02);
+    hair.castShadow = true;
+    head.add(hair);
 
     this.armL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1, 0.3), skin);
     this.armL.position.set(-0.65, 1.5, 0);
@@ -693,10 +728,18 @@ export class GameEngine {
     this.legL.position.set(-0.25, 0.9, 0);
     this.legL.geometry.translate(0, -0.35, 0);
     grp.add(this.legL);
+    const shoeMat = new THREE.MeshStandardMaterial({ color: 0x202b38, roughness: 0.72 });
+    const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.22, 0.55), shoeMat);
+    shoeL.position.set(-0.25, 0.24, 0.09);
+    shoeL.castShadow = true;
+    this.legL.add(shoeL);
     this.legR = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 0.35), pants);
     this.legR.position.set(0.25, 0.9, 0);
     this.legR.geometry.translate(0, -0.35, 0);
     grp.add(this.legR);
+    const shoeR = shoeL.clone();
+    shoeR.position.x = 0.25;
+    this.legR.add(shoeR);
 
     this.handGroup = this.armR;
     grp.add(this.makeHeldItem());
@@ -1386,6 +1429,19 @@ export class GameEngine {
     this.updatePets(dt);
     this.updateWeather(dt);
     this.updateSprinklers(dt);
+    const windTime = this.clock.elapsedTime;
+    for (const foliage of this.foliageGroups) {
+      const phase = foliage.userData.windPhase as number;
+      foliage.rotation.z = Math.sin(windTime * 0.72 + phase) * 0.025;
+      foliage.rotation.x = Math.cos(windTime * 0.58 + phase) * 0.018;
+    }
+    for (const wave of this.shorelineWaves) {
+      const phase = wave.userData.phase as number;
+      const pulse = (Math.sin(windTime * 0.55 + phase) + 1) * 0.5;
+      const mat = wave.material as THREE.MeshBasicMaterial;
+      mat.opacity = 0.035 + pulse * 0.075;
+      wave.scale.setScalar(0.985 + pulse * 0.025);
+    }
     // animate crop visuals (3 stages + mutations)
     for (let i = 0; i < PLOT_POS.length; i++) {
       const crop = store.plots[i];
