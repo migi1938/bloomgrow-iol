@@ -497,10 +497,10 @@ export default function App() {
   const teleport = (dest: 'seeds' | 'garden' | 'sell' | 'pets' | 'water') => {
     const eng = engineRef.current;
     if (!eng) return;
-    if (dest === 'seeds') eng.teleport(-3.2, 4);
-    else if (dest === 'sell') eng.teleport(-3.2, -12);
-    else if (dest === 'pets') eng.teleport(3.2, -12);
-    else if (dest === 'water') eng.teleport(3.2, 4);
+    if (dest === 'seeds') eng.teleport(-20, 4);
+    else if (dest === 'sell') eng.teleport(-20, 16);
+    else if (dest === 'pets') eng.teleport(20, 4);
+    else if (dest === 'water') eng.teleport(20, 16);
     else eng.teleport(0, 6);
     sfx.click();
   };
