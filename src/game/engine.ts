@@ -112,6 +112,8 @@ export class GameEngine {
   private nightFog = new THREE.Color(0x26344f);
   private daySun = new THREE.Color(0xfff1d6);
   private nightSun = new THREE.Color(0x8ca8d8);
+  private blendedSky = new THREE.Color();
+  private blendedFog = new THREE.Color();
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -1363,10 +1365,10 @@ export class GameEngine {
     this.sunLight.color.copy(this.nightSun).lerp(this.daySun, daylight);
     this.ambientLight.intensity = 0.16 + daylight * 0.38;
     this.hemisphereLight.intensity = 0.22 + daylight * 0.78;
-    const sky = this.nightSky.clone().lerp(this.daySky, daylight);
-    const fog = this.nightFog.clone().lerp(this.dayFog, daylight);
-    (this.scene.background as THREE.Color).copy(sky);
-    if (this.scene.fog instanceof THREE.Fog) this.scene.fog.color.copy(fog);
+    this.blendedSky.copy(this.nightSky).lerp(this.daySky, daylight);
+    this.blendedFog.copy(this.nightFog).lerp(this.dayFog, daylight);
+    (this.scene.background as THREE.Color).copy(this.blendedSky);
+    if (this.scene.fog instanceof THREE.Fog) this.scene.fog.color.copy(this.blendedFog);
     this.renderer.toneMappingExposure = 0.72 + daylight * 0.42;
     this.oceanMaterial.emissiveIntensity = 0.16 - daylight * 0.08;
   }
