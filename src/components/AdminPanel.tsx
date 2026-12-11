@@ -49,6 +49,7 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
   const [abuseKind, setAbuseKind] = useState<'admin' | 'meteor' | 'storm' | 'acid' | 'rainbow'>('admin');
   const [abuseDur, setAbuseDur] = useState(45);
   const [abuseEndsAt, setAbuseEndsAt] = useState<number | null>(null);
+  const [activeEventScope, setActiveEventScope] = useState<string | null>(store.state.room);
   const [chiChiPlayer, setChiChiPlayer] = useState('');
   const [servers, setServers] = useState<ServerRow[]>([]);
   const [mods, setMods] = useState<string[]>([]);
@@ -98,14 +99,16 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
     actions.triggerWeather(kind, label, duration);
     setAbuseKind(kind);
     setAbuseEndsAt(Date.now() + duration * 1000);
-    await pushServerEvent('weather', { kind, label, dur: duration }, scopeRoom());
+    const destination = scopeRoom();
+    setActiveEventScope(destination);
+    await pushServerEvent('weather', { kind, label, dur: duration }, destination);
     addLog(`${eventLabels[kind]} started · ${duration}s · ${target === 'all' ? 'ALL SERVERS' : target === 'current' ? 'current server' : target}`);
   };
 
   const stopEvent = async () => {
     actions.triggerWeather('meteor', '', 0);
     setAbuseEndsAt(null);
-    await pushServerEvent('weather', { kind: 'meteor', label: '', dur: 0 }, scopeRoom());
+    await pushServerEvent('weather', { kind: 'meteor', label: '', dur: 0 }, activeEventScope);
     addLog('Live event stopped');
   };
 
@@ -113,9 +116,9 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
     if (!abuseEndsAt || now < abuseEndsAt) return;
     actions.triggerWeather('meteor', '', 0);
     setAbuseEndsAt(null);
-    void pushServerEvent('weather', { kind: 'meteor', label: '', dur: 0 }, scopeRoom());
+    void pushServerEvent('weather', { kind: 'meteor', label: '', dur: 0 }, activeEventScope);
     addLog('Event timer finished · weather cleared');
-  }, [now, abuseEndsAt]);
+  }, [now, abuseEndsAt, activeEventScope]);
 
   const tryUnlock = () => {
     if (lockedUntil && lockedUntil > now) return;
@@ -244,7 +247,7 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
                       {t === 'current' ? 'This server' : 'All active servers'}
                     </button>
                   ))}
-                  <input value={target === 'current' || target === 'all' ? '' : target} onChange={(e) => setTarget(e.target.value.toUpperCase().slice(0, 5))} placeholder="Room code" className="flex-1 min-w-24 px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-white text-xs font-mono outline-none focus:border-cyan-300" />
+                  <input value={target === 'current' || target === 'all' ? '' : target} onChange={(e) => setTarget(e.target.value.toUpperCase().slice(0, 6))} placeholder="Room code" className="flex-1 min-w-24 px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-white text-xs font-mono outline-none focus:border-cyan-300" />
                 </div>
               </div>
               <div className="col-span-2 sm:col-span-3 rounded-xl border border-fuchsia-300/25 bg-fuchsia-500/[0.07] p-3 flex flex-wrap items-center justify-between gap-3">
