@@ -37,11 +37,11 @@ export const SEEDS: SeedDef[] = [
   { id: 'pumpkin', name: 'Pumpkin', rarity: 'Rare', price: 480, currency: 'coins', growSec: 100, sellValue: 980, color: 0xf97316, leafColor: 0x4d7c0f, emoji: '🎃' },
   { id: 'watermelon', name: 'Watermelon', rarity: 'Rare', price: 700, currency: 'coins', growSec: 120, sellValue: 1450, color: 0x33a852, leafColor: 0x14532d, emoji: '🍉' },
   { id: 'goldenpineapple', name: 'Golden Pineapple', rarity: 'Epic', price: 900, currency: 'coins', growSec: 150, sellValue: 1900, color: 0xfbbf24, leafColor: 0x65a30d, emoji: '🍍' },
-  { id: 'dragonfruit', name: 'Dragonfruit', rarity: 'Epic', price: 60, currency: 'gems', growSec: 160, sellValue: 2400, color: 0xec4899, leafColor: 0x059669, emoji: '🐉' },
-  { id: 'starfruit', name: 'Starfruit', rarity: 'Legendary', price: 120, currency: 'gems', growSec: 200, sellValue: 4200, color: 0xfacc15, leafColor: 0x34d399, emoji: '⭐' },
-  { id: 'crystalberry', name: 'Crystal Berry', rarity: 'Legendary', price: 180, currency: 'gems', growSec: 240, sellValue: 6800, color: 0x7dd3fc, leafColor: 0x0ea5e9, emoji: '🫧' },
-  { id: 'voidblossom', name: 'Void Blossom', rarity: 'Mythic', price: 300, currency: 'gems', growSec: 280, sellValue: 10500, color: 0x4c1d95, leafColor: 0x7c3aed, emoji: '🌑' },
-  { id: 'cosmiclotus', name: 'Cosmic Lotus', rarity: 'Mythic', price: 500, currency: 'gems', growSec: 320, sellValue: 16000, color: 0xf0abfc, leafColor: 0xc084fc, emoji: '🪷' },
+  { id: 'dragonfruit', name: 'Dragonfruit', rarity: 'Epic', price: 60, currency: 'coins', growSec: 160, sellValue: 2400, color: 0xec4899, leafColor: 0x059669, emoji: '🐉' },
+  { id: 'starfruit', name: 'Starfruit', rarity: 'Legendary', price: 120, currency: 'coins', growSec: 200, sellValue: 4200, color: 0xfacc15, leafColor: 0x34d399, emoji: '⭐' },
+  { id: 'crystalberry', name: 'Crystal Berry', rarity: 'Legendary', price: 180, currency: 'coins', growSec: 240, sellValue: 6800, color: 0x7dd3fc, leafColor: 0x0ea5e9, emoji: '🫧' },
+  { id: 'voidblossom', name: 'Void Blossom', rarity: 'Mythic', price: 300, currency: 'coins', growSec: 280, sellValue: 10500, color: 0x4c1d95, leafColor: 0x7c3aed, emoji: '🌑' },
+  { id: 'cosmiclotus', name: 'Cosmic Lotus', rarity: 'Mythic', price: 500, currency: 'coins', growSec: 320, sellValue: 16000, color: 0xf0abfc, leafColor: 0xc084fc, emoji: '🪷' },
 ];
 
 export const SEED_BY_ID: Record<string, SeedDef> = Object.fromEntries(SEEDS.map((s) => [s.id, s]));
@@ -98,8 +98,8 @@ export const AD_REWARD_GEMS = 15;
 export const AD_TIMER_SEC = 15;
 export const SHOVEL_PRICE = 350;
 export const PLOT_UNLOCK_COSTS: { coins: number; gems: number }[] = [
-  { coins: 2500, gems: 0 }, { coins: 5000, gems: 0 }, { coins: 9000, gems: 0 },
-  { coins: 0, gems: 100 }, { coins: 0, gems: 200 }, { coins: 0, gems: 350 },
+  { coins: 500, gems: 0 }, { coins: 1000, gems: 0 }, { coins: 2000, gems: 0 },
+  { coins: 4000, gems: 0 }, { coins: 8000, gems: 0 }, { coins: 16000, gems: 0 },
 ];
 export const MAX_PLOTS = 12;
 export const ROOM_CODE = 'RC4GT0';
