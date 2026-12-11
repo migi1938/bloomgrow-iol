@@ -9,10 +9,11 @@ const TRAIL_COLORS: Record<string, number> = {
   trail_rainbow: 0xec4899,
 };
 
-const ISLAND_RADIUS = 27;
+const ISLAND_RADIUS = 54;
 export const PLOT_POS: [number, number][] = [
-  [0, -12.5], [12.5, 0], [0, 12.5], [-12.5, 0], [8.8, -8.8], [-8.8, 8.8],
-  [17, -7], [-17, 7], [7, 17], [-7, -17], [17, 7], [-17, -7],
+  [-28, -31], [-35, -25], [0, -40], [8, -40],
+  [28, -31], [35, -25], [35, 25], [28, 31],
+  [8, 40], [0, 40], [-35, 25], [-28, 31],
 ];
 
 interface ShopDef {
@@ -24,9 +25,10 @@ interface ShopDef {
 }
 
 const SHOPS: ShopDef[] = [
-  { id: 'seed', name: 'SEED STALL', pos: [-16, -14], color: 0x8b5cf6, emoji: '🌱' },
-  { id: 'sell', name: 'SELL STALL', pos: [16, 14], color: 0xf97316, emoji: '💰' },
-  { id: 'utility', name: 'WATER & HATCHERY', pos: [14, -14], color: 0x38bdf8, emoji: '🥚' },
+  { id: 'seed', name: 'SEED STALL', pos: [-18, -9], color: 0x8b5cf6, emoji: '🌱' },
+  { id: 'sell', name: 'SELL STALL', pos: [-18, 9], color: 0xf97316, emoji: '💰' },
+  { id: 'egg', name: 'PET HATCHERY', pos: [18, -9], color: 0xec4899, emoji: '🐾' },
+  { id: 'utility', name: 'WATER & GEAR', pos: [18, 9], color: 0x38bdf8, emoji: '💧' },
 ];
 
 export interface InteractTarget {
@@ -78,7 +80,7 @@ export class GameEngine {
     this.container = container;
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x87ceeb);
-    this.scene.fog = new THREE.Fog(0x9edcff, 55, 120);
+    this.scene.fog = new THREE.Fog(0x9edcff, 95, 190);
 
     const w = container.clientWidth;
     const h = container.clientHeight;
@@ -108,10 +110,10 @@ export class GameEngine {
     sun.position.set(25, 35, 12);
     sun.castShadow = true;
     sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -40;
-    sun.shadow.camera.right = 40;
-    sun.shadow.camera.top = 40;
-    sun.shadow.camera.bottom = -40;
+    sun.shadow.camera.left = -75;
+    sun.shadow.camera.right = 75;
+    sun.shadow.camera.top = 75;
+    sun.shadow.camera.bottom = -75;
     this.scene.add(sun);
     this.scene.add(new THREE.AmbientLight(0xffffff, 0.65));
     this.scene.add(new THREE.HemisphereLight(0xd4f0ff, 0x6fb567, 0.7));
@@ -150,17 +152,28 @@ export class GameEngine {
     this.scene.add(dirt);
 
     const plaza = new THREE.Mesh(
-      new THREE.CylinderGeometry(5.2, 5.2, 0.25, 24),
+      new THREE.CylinderGeometry(12.5, 12.5, 0.25, 32),
       new THREE.MeshLambertMaterial({ color: 0xd9d4c5 })
     );
     plaza.position.y = 1.02;
     plaza.receiveShadow = true;
     this.scene.add(plaza);
     const stoneMat = new THREE.MeshLambertMaterial({ color: 0xb9b3a3 });
+    for (let spoke = 0; spoke < 6; spoke++) {
+      const angle = (spoke / 6) * Math.PI * 2;
+      const path = new THREE.Mesh(
+        new THREE.BoxGeometry(3.2, 0.12, 28),
+        stoneMat
+      );
+      path.position.set(Math.cos(angle) * 20, 1.0, Math.sin(angle) * 20);
+      path.rotation.y = -angle;
+      path.receiveShadow = true;
+      this.scene.add(path);
+    }
     for (let i = 0; i < 10; i++) {
       const stone = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 0.9), stoneMat);
       const ang = (i / 10) * Math.PI * 2;
-      stone.position.set(Math.cos(ang) * 3.6, 1.18, Math.sin(ang) * 3.6);
+      stone.position.set(Math.cos(ang) * 10.2, 1.18, Math.sin(ang) * 10.2);
       stone.rotation.y = -ang;
       this.scene.add(stone);
     }
@@ -168,7 +181,7 @@ export class GameEngine {
     for (let i = 0; i < 16; i++) {
       const tree = this.makeTree();
       const ang = (i / 16) * Math.PI * 2 + 0.15;
-      const r = ISLAND_RADIUS - 4 - (i % 3) * 1.8;
+      const r = ISLAND_RADIUS - 7 - (i % 3) * 2.2;
       tree.position.set(Math.cos(ang) * r, 0.9, Math.sin(ang) * r);
       this.scene.add(tree);
     }
@@ -178,7 +191,7 @@ export class GameEngine {
         new THREE.MeshLambertMaterial({ color: i % 2 ? 0x4fae46 : 0x64c257 })
       );
       const ang = Math.random() * Math.PI * 2;
-      const r = 16 + Math.random() * 8;
+      const r = 22 + Math.random() * 23;
       bush.position.set(Math.cos(ang) * r, 1.1, Math.sin(ang) * r);
       bush.castShadow = true;
       this.scene.add(bush);
@@ -271,11 +284,11 @@ export class GameEngine {
     const boardPost = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.6, 0.16), postMat);
     boardPost.position.y = 0.8;
     board.add(boardPost);
-    board.position.set(-4.2, 0, -10.5);
+    board.position.set(-9, 0, 14);
     this.scene.add(board);
     this.expansionBoard = board;
     this.makeTextSprite('🏗️ PLOT EXPANSION', '#ffd9a0', 52, '#3b2100').then((sp) => {
-      sp.position.set(-4.2, 3.4, -10.5);
+      sp.position.set(-9, 3.4, 14);
       this.scene.add(sp);
     });
   }
@@ -294,7 +307,7 @@ export class GameEngine {
   }
 
   isNearExpansionBoard(): boolean {
-    return Math.hypot(this.playerPos.x + 4.2, this.playerPos.z + 10.5) < 4;
+    return Math.hypot(this.playerPos.x + 9, this.playerPos.z - 14) < 4;
   }
 
   private async makeTextSprite(text: string, color: string, size: number, stroke = '#000000'): Promise<THREE.Sprite> {
@@ -338,6 +351,7 @@ export class GameEngine {
       glow.position.set(0, 3, 1.5);
       grp.add(glow);
       grp.position.set(shop.pos[0], 0, shop.pos[1]);
+      grp.rotation.y = shop.pos[0] < 0 ? Math.PI / 2 : -Math.PI / 2;
       this.scene.add(grp);
       this.makeTextSprite(`${shop.emoji} ${shop.name}`, '#ffffff', 72, '#1f2937').then((sp) => {
         sp.position.set(shop.pos[0], 5.4, shop.pos[1]);
@@ -364,12 +378,12 @@ export class GameEngine {
     const light = new THREE.PointLight(0xe879f9, 3, 14);
     light.position.y = 2;
     grp.add(light);
-    grp.position.set(0, 0, 17);
+    grp.position.set(0, 0, 0);
     this.scene.add(grp);
     this.eggGroup = grp;
     this.eggReadyAt = store.state.eggReadyAt;
     this.makeTextSprite('🥚 SECRET CREATOR EGG', '#f0abfc', 64, '#3b0764').then((sp) => {
-      sp.position.set(0, 4.2, 17);
+      sp.position.set(0, 4.2, 0);
       this.scene.add(sp);
     });
   }
@@ -745,11 +759,11 @@ export class GameEngine {
       if (d < 4.5 && (!best || d < best.distance)) best = { kind: 'shop', shop, label: shop.name, distance: d };
     }
     if (this.eggReadyAt <= Date.now()) {
-      const d = Math.hypot(px, pz - 17);
+      const d = Math.hypot(px, pz);
       if (d < 4 && (!best || d < best.distance)) best = { kind: 'egg', label: 'SECRET CREATOR EGG', distance: d };
     }
     if (this.isNearExpansionBoard()) {
-      const d = Math.hypot(this.playerPos.x + 4.2, this.playerPos.z + 10.5);
+      const d = Math.hypot(this.playerPos.x + 9, this.playerPos.z - 14);
       if (!best || d < best.distance) best = { kind: 'board', label: 'PLOT EXPANSION', distance: d };
     }
     for (let i = 0; i < PLOT_POS.length; i++) {
