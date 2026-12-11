@@ -127,9 +127,9 @@ function PlotBoard() {
   };
   return (
     <div>
-      <Title color="#fbbf24">🏗️ Plot Expansion Board</Title>
+      <Title color="#fbbf24">🏞️ Buy More Land</Title>
       <div className="p-3 rounded-xl bg-white/5 border border-white/20 text-white text-sm">
-        Unlocked <span className="font-extrabold text-yellow-300">{s.plotsUnlocked}</span> of {MAX_PLOTS} plots.
+        Land unlocked: <span className="font-extrabold text-yellow-300">{s.plotsUnlocked}</span> of {MAX_PLOTS} garden plots. Coins buy land; gems are saved for skins.
       </div>
       {s.plotsUnlocked >= MAX_PLOTS ? (
         <div className="mt-3 text-green-400 font-bold text-center py-3">All plots unlocked!</div>
@@ -138,7 +138,7 @@ function PlotBoard() {
           onClick={unlock}
           className={`mt-3 w-full py-2.5 rounded-xl font-extrabold ${s.coins >= cost.coins && s.gems >= cost.gems ? 'bg-green-500 hover:bg-green-400 text-white cursor-pointer' : 'bg-white/10 text-white/40 cursor-not-allowed'}`}
         >
-          Unlock Plot {s.plotsUnlocked + 1} — {cost.coins > 0 ? `${cost.coins}$` : `${cost.gems}💎`}
+          Buy Land · Plot {s.plotsUnlocked + 1} — {cost.coins}$
         </button>
       ) : null}
     </div>
