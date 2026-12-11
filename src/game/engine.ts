@@ -102,6 +102,16 @@ export class GameEngine {
   splashParticles: THREE.Points[] = [];
   popupSprites: THREE.Sprite[] = [];
   private farmSignSprite: THREE.Sprite | null = null;
+  private sunLight!: THREE.DirectionalLight;
+  private ambientLight!: THREE.AmbientLight;
+  private hemisphereLight!: THREE.HemisphereLight;
+  private oceanMaterial!: THREE.MeshStandardMaterial;
+  private daySky = new THREE.Color(0xa9d9f5);
+  private nightSky = new THREE.Color(0x101b36);
+  private dayFog = new THREE.Color(0xbad9e8);
+  private nightFog = new THREE.Color(0x26344f);
+  private daySun = new THREE.Color(0xfff1d6);
+  private nightSun = new THREE.Color(0x8ca8d8);
 
   constructor(container: HTMLElement) {
     this.container = container;
@@ -135,26 +145,29 @@ export class GameEngine {
   }
 
   private buildLights() {
-    const sun = new THREE.DirectionalLight(0xfff1d6, 2.0);
-    sun.position.set(25, 35, 12);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -75;
-    sun.shadow.camera.right = 75;
-    sun.shadow.camera.top = 75;
-    sun.shadow.camera.bottom = -75;
-    this.scene.add(sun);
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.42));
-    this.scene.add(new THREE.HemisphereLight(0xd9efff, 0x607b43, 0.95));
+    this.sunLight = new THREE.DirectionalLight(0xfff1d6, 2.0);
+    this.sunLight.position.set(25, 35, 12);
+    this.sunLight.castShadow = true;
+    this.sunLight.shadow.mapSize.set(2048, 2048);
+    this.sunLight.shadow.camera.left = -75;
+    this.sunLight.shadow.camera.right = 75;
+    this.sunLight.shadow.camera.top = 75;
+    this.sunLight.shadow.camera.bottom = -75;
+    this.scene.add(this.sunLight);
+    this.ambientLight = new THREE.AmbientLight(0xffffff, 0.42);
+    this.hemisphereLight = new THREE.HemisphereLight(0xd9efff, 0x607b43, 0.95);
+    this.scene.add(this.ambientLight);
+    this.scene.add(this.hemisphereLight);
   }
 
   private buildGround() {
     const grassTexture = makeNoiseTexture('#6f9f4f', '#315c2d', 6);
     const soilTexture = makeNoiseTexture('#77502e', '#38251a', 4);
     const sandTexture = makeNoiseTexture('#d7c58f', '#a28c5d', 5);
+    this.oceanMaterial = new THREE.MeshStandardMaterial({ color: 0x3f9fbd, roughness: 0.24, metalness: 0.08, emissive: 0x062b3a, emissiveIntensity: 0.08 });
     const water = new THREE.Mesh(
       new THREE.BoxGeometry(320, 1, 320),
-      new THREE.MeshStandardMaterial({ color: 0x3f9fbd, roughness: 0.24, metalness: 0.08 })
+      this.oceanMaterial
     );
     water.position.y = -0.75;
     water.receiveShadow = true;
@@ -1339,9 +1352,29 @@ export class GameEngine {
     });
   }
 
+  private updateWorldLighting() {
+    // A complete in-game day lasts four minutes; lighting and sky blend smoothly.
+    const time = this.clock.elapsedTime;
+    const cycle = (time / 240) * Math.PI * 2 + 0.7;
+    const daylight = THREE.MathUtils.clamp(0.5 + 0.5 * Math.sin(cycle), 0, 1);
+    const sunHeight = Math.sin(cycle);
+    this.sunLight.position.set(Math.cos(cycle) * 48, 8 + Math.max(0, sunHeight) * 42, Math.sin(cycle) * 48);
+    this.sunLight.intensity = 0.12 + daylight * 1.95;
+    this.sunLight.color.copy(this.nightSun).lerp(this.daySun, daylight);
+    this.ambientLight.intensity = 0.16 + daylight * 0.38;
+    this.hemisphereLight.intensity = 0.22 + daylight * 0.78;
+    const sky = this.nightSky.clone().lerp(this.daySky, daylight);
+    const fog = this.nightFog.clone().lerp(this.dayFog, daylight);
+    (this.scene.background as THREE.Color).copy(sky);
+    if (this.scene.fog instanceof THREE.Fog) this.scene.fog.color.copy(fog);
+    this.renderer.toneMappingExposure = 0.72 + daylight * 0.42;
+    this.oceanMaterial.emissiveIntensity = 0.16 - daylight * 0.08;
+  }
+
   private animate = () => {
     if (this.disposed) return;
     const dt = Math.min(0.05, this.clock.getDelta());
+    this.updateWorldLighting();
     this.applySettings();
     this.movePlayer(dt);
     this.updateTrail(dt);
