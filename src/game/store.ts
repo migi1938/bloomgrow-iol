@@ -99,7 +99,7 @@ class Store {
       if (savedPlots) {
         const parsed = JSON.parse(savedPlots);
         if (Array.isArray(parsed)) {
-          this.plots = Array.from({ length: 12 }, (_, i) => {
+          this.plots = Array.from({ length: 6 }, (_, i) => {
             const crop = parsed[i];
             if (!crop || typeof crop.seedId !== 'string' || !SEED_BY_ID[crop.seedId]) return null;
             const growSec = Math.max(1, Number(crop.growSec) || SEED_BY_ID[crop.seedId].growSec);
