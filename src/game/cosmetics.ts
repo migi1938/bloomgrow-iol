@@ -3,19 +3,19 @@ export interface CosmeticDef {
   name: string;
   kind: 'hat' | 'trail' | 'can_skin';
   price: number;
-  currency: 'coins' | 'gems';
+  currency: 'gems' | 'gems';
   emoji: string;
   color?: number;
 }
 
 export const COSMETICS: CosmeticDef[] = [
-  { id: 'hat_straw', name: 'Straw Hat', kind: 'hat', price: 500, currency: 'coins', emoji: '👒', color: 0xf5deb3 },
+  { id: 'hat_straw', name: 'Straw Hat', kind: 'hat', price: 40, currency: 'gems', emoji: '👒', color: 0xf5deb3 },
   { id: 'hat_crown', name: 'Royal Crown', kind: 'hat', price: 120, currency: 'gems', emoji: '👑', color: 0xffd700 },
-  { id: 'hat_tophat', name: 'Top Hat', kind: 'hat', price: 1500, currency: 'coins', emoji: '🎩', color: 0x1f2937 },
+  { id: 'hat_tophat', name: 'Top Hat', kind: 'hat', price: 90, currency: 'gems', emoji: '🎩', color: 0x1f2937 },
   { id: 'trail_gold', name: 'Golden Trail', kind: 'trail', price: 80, currency: 'gems', emoji: '✨', color: 0xffd700 },
   { id: 'trail_rainbow', name: 'Rainbow Trail', kind: 'trail', price: 150, currency: 'gems', emoji: '🌈', color: 0xec4899 },
   { id: 'can_gold', name: 'Golden Can Skin', kind: 'can_skin', price: 60, currency: 'gems', emoji: '🪣', color: 0xffd700 },
-  { id: 'can_neon', name: 'Neon Can Skin', kind: 'can_skin', price: 2000, currency: 'coins', emoji: '🔦', color: 0x22d3ee },
+  { id: 'can_neon', name: 'Neon Can Skin', kind: 'can_skin', price: 100, currency: 'gems', emoji: '🔦', color: 0x22d3ee },
 ];
 
 export interface GameSettings {
