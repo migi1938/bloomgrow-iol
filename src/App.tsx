@@ -172,18 +172,8 @@ export default function App() {
     }
     eng.setQuality(store.state.settings.quality);
 
-    const t = setInterval(() => {
-      force((n) => n + 1);
-      setFps(Math.round(1000 / Math.max(1, avgFrame)));
-    }, 500);
-    let last = performance.now();
-    let avgFrame = 16;
-    const loop = (now: number) => {
-      avgFrame = avgFrame * 0.95 + (now - last) * 0.05;
-      last = now;
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
+    eng.onFps = (value) => setFps(value);
+    const t = setInterval(() => force((n) => n + 1), 500);
 
     const onHatchEvt = () => handleHatch();
     const onSprinkle = () => eng.addSprinkler();
