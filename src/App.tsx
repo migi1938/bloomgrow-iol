@@ -100,6 +100,13 @@ export default function App() {
         } else if (ev.type === 'announce') {
           store.announcement = ev.payload.msg as string;
           setTimeout(() => { store.announcement = null; }, 6000);
+        } else if (ev.type === 'grant_chichi' && (ev.payload.name as string).toLowerCase() === store.state.name.toLowerCase()) {
+          store.addToInventory('chichifruit', 1);
+          const free = store.state.hotbar.findIndex((x) => !x);
+          if (free >= 0) store.assignSlot(free, 'chichifruit');
+          store.setBanner('LIMITED CHI CHI FRUIT RECEIVED!', '#f472b6', 6);
+          store.pushChat('ADMIN', 'You received the LIMITED EDITION Chi Chi Fruit!', true);
+          store.scheduleSave();
         } else if (ev.type === 'egg') {
           engineRef.current?.resetEggCooldown();
           store.setBanner('PET HATCHERY IS READY!', '#e879f9', 4);
@@ -567,6 +574,18 @@ export default function App() {
       const free = store.state.hotbar.findIndex((x) => !x);
       if (free >= 0) store.assignSlot(free, myth.id);
       store.setBanner(`MYTHIC ${myth.name.toUpperCase()} GRANTED!`, '#f472b6', 3);
+    },
+    grantChiChi: async (playerName) => {
+      if (playerName.toLowerCase() === store.state.name.toLowerCase()) {
+        store.addToInventory('chichifruit', 1);
+        const free = store.state.hotbar.findIndex((x) => !x);
+        if (free >= 0) store.assignSlot(free, 'chichifruit');
+        store.setBanner('LIMITED CHI CHI FRUIT GRANTED!', '#f472b6', 5);
+        store.scheduleSave();
+      } else {
+        await pushServerEvent('grant_chichi', { name: playerName }, scopeRoom());
+      }
+      store.pushChat('ADMIN', `Limited Chi Chi Fruit gifted to ${playerName}!`, true);
     },
     grantPet: (p) => {
       const eng = engineRef.current;
