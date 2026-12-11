@@ -94,6 +94,27 @@ class Store {
       { name, coins: 20, you: true },
       ...BOT_NAMES.map((n) => ({ name: n, coins: Math.floor(Math.random() * 900) + 50 })),
     ];
+    try {
+      const savedPlots = localStorage.getItem('bloomgrow_plots');
+      if (savedPlots) {
+        const parsed = JSON.parse(savedPlots);
+        if (Array.isArray(parsed)) {
+          this.plots = Array.from({ length: 12 }, (_, i) => {
+            const crop = parsed[i];
+            if (!crop || typeof crop.seedId !== 'string' || !SEED_BY_ID[crop.seedId]) return null;
+            const growSec = Math.max(1, Number(crop.growSec) || SEED_BY_ID[crop.seedId].growSec);
+            const plantedAt = Number(crop.plantedAt) || Date.now();
+            return { ...crop, growSec, plantedAt, ready: Date.now() >= plantedAt + growSec * 1000 };
+          });
+        }
+      }
+    } catch { /* ignore invalid local farm save */ }
+  }
+
+  savePlots() {
+    try {
+      localStorage.setItem('bloomgrow_plots', JSON.stringify(this.plots));
+    } catch { /* storage may be unavailable or full */ }
   }
 
   private initialStock(r: Rarity): number {
