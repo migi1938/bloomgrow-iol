@@ -847,11 +847,11 @@ export class GameEngine {
       fruit.visible = progress > 0.4;
       const s = ready ? 1 : 0.3 + progress * 0.7;
       fruit.scale.setScalar(s * (crop.mutation === 'Giant' ? 2.2 : 1));
-      if (crop.mutation === 'Golden') (fruit.material as THREE.MeshLambertMaterial).color.setHex(0xffd700);
-      else if (crop.mutation === 'Shocked') (fruit.material as THREE.MeshLambertMaterial).color.setHex(0x67e8f9);
+      if (crop.mutation === 'Golden') (fruit.material as THREE.MeshStandardMaterial).color.setHex(0xffd700);
+      else if (crop.mutation === 'Shocked') (fruit.material as THREE.MeshStandardMaterial).color.setHex(0x67e8f9);
       else if (crop.mutation === 'Rainbow') {
         const hue = (Date.now() / 10) % 360 / 360;
-        (fruit.material as THREE.MeshLambertMaterial).color.setHSL(hue, 0.9, 0.6);
+        (fruit.material as THREE.MeshStandardMaterial).color.setHSL(hue, 0.9, 0.6);
       }
     }
   }
