@@ -94,10 +94,10 @@ interface ShopDef {
 }
 
 const SHOPS: ShopDef[] = [
-  { id: 'seed', name: 'SEED SHOP', pos: [-25, -49], color: 0x8b5cf6, emoji: '🌱' },
-  { id: 'sell', name: 'SELL CROPS', pos: [-14, -49], color: 0xf97316, emoji: '💰' },
-  { id: 'egg', name: 'PET SHOP', pos: [14, -49], color: 0xfacc15, emoji: '🐾' },
-  { id: 'utility', name: 'GEAR SHOP', pos: [25, -49], color: 0x38bdf8, emoji: '🛠️' },
+  { id: 'seed', name: 'SEED SHOP', pos: [-26, -49], color: 0x8b5cf6, emoji: '🌱' },
+  { id: 'sell', name: 'SELL CROPS', pos: [-15, -49], color: 0xf97316, emoji: '💰' },
+  { id: 'egg', name: 'PET SHOP', pos: [15, -49], color: 0xfacc15, emoji: '🐾' },
+  { id: 'utility', name: 'GEAR SHOP', pos: [26, -49], color: 0x38bdf8, emoji: '🛠️' },
 ];
 
 export interface InteractTarget {
@@ -609,7 +609,7 @@ export class GameEngine {
       grp.position.set(shop.pos[0], 0, shop.pos[1]);
       this.scene.add(grp);
 
-      const npc = { ...shop, pos: [shop.pos[0], shop.pos[1] + 4.5] as [number, number] };
+      const npc = { ...shop, pos: [shop.pos[0], shop.pos[1] + 3.7] as [number, number] };
       this.buildShopkeeper(npc);
       this.makeTextSprite(`${shop.emoji} ${shop.name}`, '#ffffff', 48, '#26354a').then((sp) => {
         sp.position.set(shop.pos[0], 7.0, shop.pos[1] - 0.1);
@@ -1078,11 +1078,11 @@ export class GameEngine {
     const px = this.playerPos.x, pz = this.playerPos.z;
     let best: InteractTarget | null = null;
     for (const shop of SHOPS) {
-      const d = Math.hypot(px - shop.pos[0], pz - shop.pos[1]);
+      const d = Math.hypot(px - shop.pos[0], pz - (shop.pos[1] + 3.5));
       if (d < 4.5 && (!best || d < best.distance)) best = { kind: 'shop', shop, label: shop.name, distance: d };
     }
     if (this.isNearExpansionBoard()) {
-      const d = Math.hypot(this.playerPos.x + 29, this.playerPos.z - 26);
+      const d = Math.hypot(this.playerPos.x + 52, this.playerPos.z - 48);
       if (!best || d < best.distance) best = { kind: 'board', label: 'PLOT EXPANSION', distance: d };
     }
     for (let i = 0; i < PLOT_POS.length; i++) {
