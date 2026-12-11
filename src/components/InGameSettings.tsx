@@ -57,6 +57,17 @@ export function InGameSettings({ onClose }: { onClose: () => void }) {
             </div>
           </div>
           <div className={row}>
+            <div>
+              <span className="text-sm font-bold">FPS Limit</span>
+              <div className="text-[10px] text-white/40">Unlimited uses as many frames as your device can render</div>
+            </div>
+            <div className="flex gap-1">
+              {([{ value: 30, label: '30' }, { value: 60, label: '60' }, { value: 120, label: '120' }, { value: 0, label: 'MAX' }] as const).map((option) => (
+                <button key={option.value} onClick={() => store.updateSettings({ fpsLimit: option.value })} className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black cursor-pointer ${(st.fpsLimit ?? 0) === option.value ? 'bg-cyan-500 text-slate-950' : 'bg-white/10 text-white/60 hover:bg-white/20'}`}>{option.label}</button>
+              ))}
+            </div>
+          </div>
+          <div className={row}>
             <span className="text-sm font-bold">Hide Other Pets</span>
             <button onClick={() => store.updateSettings({ hideOtherPets: !st.hideOtherPets })} className={`px-4 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${st.hideOtherPets ? 'bg-yellow-500 text-black' : 'bg-white/15 text-white'}`}>{st.hideOtherPets ? 'HIDDEN' : 'SHOWN'}</button>
           </div>
