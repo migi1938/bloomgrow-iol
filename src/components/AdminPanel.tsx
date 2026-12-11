@@ -84,6 +84,39 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
     return target;
   };
 
+  const eventLabels: Record<'admin' | 'meteor' | 'storm' | 'acid' | 'rainbow', string> = {
+    admin: 'ADMIN ABUSE',
+    meteor: 'METEOR SHOWER',
+    storm: 'SUPERCELL THUNDERSTORM',
+    acid: 'ACID RAIN',
+    rainbow: 'RAINBOW BLOOM',
+  };
+
+  const startEvent = async (kind: 'admin' | 'meteor' | 'storm' | 'acid' | 'rainbow') => {
+    const duration = Math.max(10, Math.min(300, abuseDur || 60));
+    const label = `${eventLabels[kind]} EVENT HAPPENING NOW!`;
+    actions.triggerWeather(kind, label, duration);
+    setAbuseKind(kind);
+    setAbuseEndsAt(Date.now() + duration * 1000);
+    await pushServerEvent('weather', { kind, label, dur: duration }, scopeRoom());
+    addLog(`${eventLabels[kind]} started · ${duration}s · ${target === 'all' ? 'ALL SERVERS' : target === 'current' ? 'current server' : target}`);
+  };
+
+  const stopEvent = async () => {
+    actions.triggerWeather('meteor', '', 0);
+    setAbuseEndsAt(null);
+    await pushServerEvent('weather', { kind: 'meteor', label: '', dur: 0 }, scopeRoom());
+    addLog('Live event stopped');
+  };
+
+  useEffect(() => {
+    if (!abuseEndsAt || now < abuseEndsAt) return;
+    actions.triggerWeather('meteor', '', 0);
+    setAbuseEndsAt(null);
+    void pushServerEvent('weather', { kind: 'meteor', label: '', dur: 0 }, scopeRoom());
+    addLog('Event timer finished · weather cleared');
+  }, [now, abuseEndsAt]);
+
   const tryUnlock = () => {
     if (lockedUntil && lockedUntil > now) return;
     if (pw === ADMIN_PASSWORD) {
@@ -139,14 +172,14 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
 
   const btn = 'px-3 py-2.5 rounded-xl font-extrabold text-xs cursor-pointer transition-all hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 text-white shadow-lg shadow-black/20';
   const tabBtn = (t: Tab, label: string) => (
-    <button onClick={() => setTab(t)} className={`px-3 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer border transition-all ${tab === t ? 'bg-red-500/20 border-red-400/60 text-red-100 shadow-lg shadow-red-950/40' : 'bg-white/[0.04] border-white/10 text-white/55 hover:bg-white/10 hover:text-white'}`}>{label}</button>
+    <button onClick={() => setTab(t)} className={`px-3 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer border transition-all ${tab === t ? 'bg-cyan-400/15 border-cyan-300/50 text-cyan-100 shadow-lg shadow-cyan-950/40' : 'bg-white/[0.04] border-white/10 text-white/55 hover:bg-white/10 hover:text-white'}`}>{label}</button>
   );
 
   return (
-    <div className="absolute inset-0 z-[60] bg-black/70 flex items-center justify-center" onClick={onClose}>
-      <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 border border-red-400/40 rounded-3xl p-5 sm:p-6 w-[860px] max-w-[96vw] max-h-[92vh] overflow-y-auto shadow-[0_25px_100px_rgba(0,0,0,0.65)]" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between mb-3">
-          <div><div className="text-red-300 font-black text-2xl tracking-tight">⚙️ BLOOMGROW CONTROL CENTER</div><div className="text-white/40 text-[10px] font-bold uppercase tracking-[0.22em] mt-1">Owner dashboard · Server {store.state.room} · {store.state.name}</div></div>
+    <div className="absolute inset-0 z-[60] bg-slate-950/85 backdrop-blur-xl flex items-center justify-center p-2 sm:p-4" onClick={onClose}>
+      <div className="bg-gradient-to-br from-[#101a2c] via-[#0b1220] to-[#111827] border border-cyan-300/20 rounded-3xl p-4 sm:p-6 w-[980px] max-w-[98vw] max-h-[94vh] overflow-y-auto shadow-[0_30px_120px_rgba(0,0,0,0.8)]" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between mb-4 rounded-2xl border border-white/10 bg-white/[0.035] p-3 sm:p-4">
+          <div><div className="text-cyan-100 font-black text-xl sm:text-2xl tracking-tight">🌱 BLOOMGROW · ADMIN HQ</div><div className="text-white/45 text-[10px] font-bold uppercase tracking-[0.2em] mt-1">Owner operations console · {store.state.name} · Room {store.state.room}</div><div className="flex items-center gap-2 mt-2"><span className="inline-block w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" /><span className="text-emerald-200/80 text-[9px] font-black uppercase tracking-widest">Secure owner session active</span></div></div>
           <button onClick={onClose} className="text-white/50 hover:text-white text-xl cursor-pointer">✕</button>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
@@ -157,59 +190,82 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
         </div>
 
         <div className="grid grid-cols-3 gap-2 mb-5">
-          <div className="rounded-2xl border border-yellow-400/20 bg-yellow-400/[0.07] p-3"><div className="text-[9px] uppercase tracking-widest text-yellow-200/60 font-black">Your Coins</div><div className="text-yellow-100 text-xl font-black">{store.state.coins.toLocaleString()} 🪙</div></div>
-          <div className="rounded-2xl border border-fuchsia-400/20 bg-fuchsia-400/[0.07] p-3"><div className="text-[9px] uppercase tracking-widest text-fuchsia-200/60 font-black">Your Gems</div><div className="text-fuchsia-100 text-xl font-black">{store.state.gems.toLocaleString()} 💎</div></div>
-          <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.07] p-3"><div className="text-[9px] uppercase tracking-widest text-emerald-200/60 font-black">Farm Plots</div><div className="text-emerald-100 text-xl font-black">{store.state.plotsUnlocked}/12 🌱</div></div>
+          <div className="rounded-2xl border border-yellow-300/20 bg-gradient-to-br from-yellow-400/[0.12] to-transparent p-3 shadow-inner"><div className="text-[9px] uppercase tracking-widest text-yellow-200/60 font-black">Your Coins</div><div className="text-yellow-100 text-xl font-black">{store.state.coins.toLocaleString()} 🪙</div></div>
+          <div className="rounded-2xl border border-fuchsia-300/20 bg-gradient-to-br from-fuchsia-400/[0.12] to-transparent p-3 shadow-inner"><div className="text-[9px] uppercase tracking-widest text-fuchsia-200/60 font-black">Your Gems</div><div className="text-fuchsia-100 text-xl font-black">{store.state.gems.toLocaleString()} 💎</div></div>
+          <div className="rounded-2xl border border-emerald-300/20 bg-gradient-to-br from-emerald-400/[0.12] to-transparent p-3 shadow-inner"><div className="text-[9px] uppercase tracking-widest text-emerald-200/60 font-black">Farm Plots</div><div className="text-emerald-100 text-xl font-black">{store.state.plotsUnlocked}/12 🌱</div></div>
         </div>
 
         {tab === 'main' && (
           <>
-            <Section title="Weather / Events (this server)">
-              <button className={`${btn} bg-orange-600`} onClick={() => { actions.triggerWeather('meteor', 'METEOR SHOWER EVENT HAPPENING NOW!', 60); addLog('Meteor shower triggered'); }}>☄️ Meteor Shower (60s)</button>
-              <button className={`${btn} bg-sky-600`} onClick={() => { actions.triggerWeather('storm', 'THUNDERSTORM EVENT HAPPENING NOW!', 60); addLog('Thunderstorm triggered'); }}>⛈️ Thunderstorm (60s)</button>
-              <button className={`${btn} bg-lime-600`} onClick={() => { actions.triggerWeather('acid', 'ACID RAIN EVENT HAPPENING NOW!', 60); addLog('Acid rain triggered'); }}>🧪 Acid Rain (60s)</button>
-              <button className={`${btn} bg-pink-600`} onClick={() => { actions.triggerWeather('rainbow', 'RAINBOW RAIN EVENT HAPPENING NOW!', 60); addLog('Rainbow rain triggered'); }}>🌈 Rainbow Rain (60s)</button>
-              <button className={`${btn} bg-slate-600`} onClick={() => { actions.triggerWeather('meteor', '', 0); addLog('Weather cleared'); }}>Clear Weather</button>
+            <Section title="LIVE EVENT CONTROL · OWNER LAUNCH ONLY">
+              <div className="col-span-2 sm:col-span-3 rounded-2xl border border-cyan-300/20 bg-gradient-to-r from-slate-950 via-indigo-950/80 to-slate-950 p-4 relative overflow-hidden">
+                <div className="absolute -right-8 -top-10 w-36 h-36 rounded-full bg-fuchsia-500/10 blur-2xl" />
+                <div className="relative flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-[10px] uppercase tracking-[0.2em] text-cyan-200/70 font-black">BloomGrow live operations</div>
+                    <div className="text-white text-lg sm:text-xl font-black mt-1">🌎 World Event Director</div>
+                    <div className="text-white/50 text-[11px] mt-1">Events stay OFF until you press launch. Choose the server and duration below.</div>
+                  </div>
+                  <div className="shrink-0 rounded-xl border border-emerald-300/30 bg-emerald-400/10 px-3 py-2 text-center">
+                    <div className="text-[9px] uppercase tracking-widest text-emerald-200/70 font-black">Control</div>
+                    <div className="text-emerald-300 text-xs font-black">OWNER ONLY</div>
+                  </div>
+                </div>
+              </div>
+              <div className="col-span-2 sm:col-span-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
+                {([
+                  ['meteor', '☄️', 'Meteor Shower', 'Fiery meteors streak across the island', 'from-orange-500/20 to-red-950/70', 'border-orange-300/40'],
+                  ['storm', '⛈️', 'Supercell Storm', 'Heavy rain and dramatic lightning', 'from-sky-500/20 to-indigo-950/70', 'border-sky-300/40'],
+                  ['acid', '🧪', 'Toxic Acid Rain', 'Lime-green toxic rain takes over', 'from-lime-500/20 to-emerald-950/70', 'border-lime-300/40'],
+                  ['rainbow', '🌈', 'Rainbow Bloom', 'A colorful shower fills the sky', 'from-pink-500/20 to-violet-950/70', 'border-pink-300/40'],
+                  ['admin', '😈', 'ADMIN ABUSE', 'The rare owner-started chaos event', 'from-fuchsia-500/25 to-purple-950/80', 'border-fuchsia-300/50'],
+                ] as const).map(([kind, emoji, name, desc, gradient, border]) => (
+                  <button key={kind} onClick={() => void startEvent(kind)} className={`min-h-[112px] text-left rounded-xl border ${border} bg-gradient-to-br ${gradient} p-3 text-white hover:brightness-125 hover:-translate-y-0.5 transition-all cursor-pointer shadow-lg shadow-black/20`}>
+                    <div className="text-2xl">{emoji}</div>
+                    <div className="font-black text-xs mt-1">{name}</div>
+                    <div className="text-[10px] leading-snug text-white/55 mt-1">{desc}</div>
+                    <div className="text-[9px] uppercase tracking-widest font-black text-white/70 mt-2">Launch event →</div>
+                  </button>
+                ))}
+              </div>
+              <div className="col-span-2 sm:col-span-3 rounded-xl border border-white/10 bg-black/25 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                  <div className="text-white/80 text-xs font-black uppercase tracking-widest">Event duration</div>
+                  <div className="text-cyan-200 text-sm font-black tabular-nums">{Math.max(10, Math.min(300, abuseDur || 60))} seconds</div>
+                </div>
+                <input type="range" min={10} max={300} step={5} value={Math.max(10, Math.min(300, abuseDur || 60))} onChange={(e) => setAbuseDur(Number(e.target.value))} className="w-full accent-cyan-400 cursor-pointer" />
+                <div className="flex justify-between text-[9px] text-white/35 font-bold"><span>10 SEC</span><span>5 MIN MAX</span></div>
+              </div>
+              <div className="col-span-2 sm:col-span-3 rounded-xl border border-white/10 bg-black/25 p-3">
+                <div className="text-white/70 text-[10px] uppercase tracking-widest font-black mb-2">Launch destination</div>
+                <div className="flex flex-wrap gap-2">
+                  {(['current', 'all'] as const).map((t) => (
+                    <button key={t} onClick={() => setTarget(t)} className={`px-3 py-2 rounded-lg text-[11px] font-black cursor-pointer ${target === t ? 'bg-cyan-500 text-slate-950' : 'bg-white/10 text-white/60 hover:bg-white/20'}`}>
+                      {t === 'current' ? 'This server' : 'All active servers'}
+                    </button>
+                  ))}
+                  <input value={target === 'current' || target === 'all' ? '' : target} onChange={(e) => setTarget(e.target.value.toUpperCase().slice(0, 5))} placeholder="Room code" className="flex-1 min-w-24 px-3 py-2 rounded-lg bg-black/40 border border-white/15 text-white text-xs font-mono outline-none focus:border-cyan-300" />
+                </div>
+              </div>
+              <div className="col-span-2 sm:col-span-3 rounded-xl border border-fuchsia-300/25 bg-fuchsia-500/[0.07] p-3 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-[9px] uppercase tracking-widest text-fuchsia-200/70 font-black">Event status</div>
+                  {abuseEndsAt && abuseEndsAt > now ? (
+                    <>
+                      <div className="text-white font-black text-sm mt-1">{eventLabels[abuseKind]} · LIVE</div>
+                      <div className="text-fuchsia-200 text-2xl font-black tabular-nums">{Math.floor((abuseEndsAt - now) / 60000)}:{String(Math.ceil((abuseEndsAt - now) / 1000) % 60).padStart(2, '0')}</div>
+                    </>
+                  ) : (
+                    <div className="text-white/55 text-sm font-bold mt-1">No event running · World is peaceful 🌱</div>
+                  )}
+                </div>
+                <button disabled={!abuseEndsAt || abuseEndsAt <= now} onClick={() => void stopEvent()} className={`px-4 py-2.5 rounded-xl text-xs font-black ${abuseEndsAt && abuseEndsAt > now ? 'bg-red-600 hover:bg-red-500 text-white cursor-pointer' : 'bg-white/5 text-white/25 cursor-not-allowed'}`}>⏹ STOP EVENT</button>
+              </div>
             </Section>
 
             <Section title="Farm Controls">
               <button className={`${btn} bg-green-600`} onClick={() => { actions.instantGrow(); addLog('Instant grow all crops'); }}>⚡ Instant Grow All Crops</button>
               <button className={`${btn} bg-fuchsia-700`} onClick={() => { actions.forceRestock(); addLog('Force restocked Mythic seeds'); }}>🔄 Force Restock Mythic Seeds</button>
-            </Section>
-
-            <Section title={`Admin Abuse Event · Target: ${target === 'current' ? 'Current Server' : target === 'all' ? 'All Active Servers' : target}`}>
-              <div className="col-span-2 flex gap-2 mb-1">
-                {(['current', 'all'] as const).map((t) => (
-                  <button key={t} onClick={() => setTarget(t)} className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${target === t ? 'bg-purple-500 text-white' : 'bg-white/10 text-white/60 hover:bg-white/20'}`}>
-                    {t === 'current' ? 'Current Server' : 'All Active Servers'}
-                  </button>
-                ))}
-                <input
-                  value={target === 'current' || target === 'all' ? '' : target}
-                  onChange={(e) => setTarget(e.target.value.toUpperCase().slice(0, 5))}
-                  placeholder="...or room code"
-                  className="flex-1 min-w-24 px-2 py-1.5 rounded-lg bg-black/50 border border-white/20 text-white text-xs font-mono outline-none focus:border-purple-400"
-                />
-              </div>
-              <div className="col-span-2 flex gap-2 mb-1">
-                {([['admin', '😈 Admin Abuse'], ['meteor', '☄️ Meteor'], ['storm', '⛈️ Storm'], ['acid', '🧪 Acid'], ['rainbow', '🌈 Rainbow']] as const).map(([k, label]) => (
-                  <button key={k} onClick={() => setAbuseKind(k)} className={`px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${abuseKind === k ? 'bg-purple-600 text-white' : 'bg-white/10 text-white/60'}`}>{label}</button>
-                ))}
-                <input type="number" min={10} max={300} value={abuseDur} onChange={(e) => setAbuseDur(Number(e.target.value))} className="w-20 px-2 py-1.5 rounded-lg bg-black/50 border border-white/20 text-white text-xs outline-none" />
-              </div>
-              {abuseEndsAt && abuseEndsAt > now && <div className="col-span-2 rounded-xl border border-fuchsia-400/40 bg-fuchsia-500/10 p-3 text-center"><div className="text-fuchsia-200 text-[10px] font-black uppercase tracking-widest">Admin Abuse Event · Live</div><div className="text-white text-3xl font-black tabular-nums">{Math.floor((abuseEndsAt - now) / 60000)}:{String(Math.ceil((abuseEndsAt - now) / 1000) % 60).padStart(2, '0')}</div><div className="text-white/50 text-[10px]">Time remaining</div></div>}
-              <button
-                className={`${btn} bg-purple-700 col-span-2`}
-                onClick={async () => {
-                  const label = `${abuseKind === 'admin' ? 'ADMIN ABUSE' : abuseKind === 'meteor' ? 'METEOR SHOWER' : abuseKind === 'acid' ? 'ACID RAIN' : abuseKind === 'rainbow' ? 'RAINBOW RAIN' : 'THUNDERSTORM'} EVENT HAPPENING NOW!`;
-                  actions.triggerWeather(abuseKind, label, abuseDur);
-                  setAbuseEndsAt(Date.now() + abuseDur * 1000);
-                  await pushServerEvent('weather', { kind: abuseKind, label, dur: abuseDur }, scopeRoom());
-                  addLog(`${label} → ${target === 'all' ? 'ALL SERVERS' : target === 'current' ? 'current' : target}`);
-                }}
-              >
-                🚀 Trigger Event
-              </button>
             </Section>
 
             <Section title="Item & Currency Spawner">
