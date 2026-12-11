@@ -223,7 +223,7 @@ function UtilityShop() {
     window.dispatchEvent(new CustomEvent('bloomgrow-hatch'));
     force((n) => n + 1);
   };
-  const buyOrEquipSkin = (item: typeof COSMETICS[number]) => {
+  const buyOrEquipSkin = (item: (typeof COSMETICS)[number]) => {
     const owned = s.ownedCosmetics.includes(item.id);
     if (!owned && !store.buyCosmetic(item)) { sfx.error(); return; }
     const kind = item.kind === 'can_skin' ? 'canSkin' : item.kind;
