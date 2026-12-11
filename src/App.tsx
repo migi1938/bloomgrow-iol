@@ -148,6 +148,17 @@ export default function App() {
     eng.onInteract = (t) => interactRef.current(t);
     eng.refreshCosmetics();
     eng.updateHeldItem(store.state.hotbar[store.state.hotbarSelected]);
+    for (let i = 0; i < store.plots.length; i++) {
+      const crop = store.plots[i];
+      if (!crop) continue;
+      const seed = SEED_BY_ID[crop.seedId];
+      if (!seed) continue;
+      crop.ready = Date.now() >= crop.plantedAt + crop.growSec * 1000;
+      eng.plantCrop(i, seed);
+      eng.setPlotWet(i, crop.watered);
+      eng.updateCropVisual(i, crop);
+    }
+    store.savePlots();
     for (const p of store.state.pets) eng.spawnPet(p);
     if (store.state.sprinklers > 0) {
       for (let i = 0; i < Math.min(store.state.sprinklers, 6); i++) eng.addSprinkler();
@@ -206,6 +217,7 @@ export default function App() {
       if (store.plots[i]) { sfx.error(); return; }
       if (i >= store.state.plotsUnlocked) { sfx.error(); return; }
       store.plots[i] = crop;
+      store.savePlots();
       eng.plantCrop(i, SEED_BY_ID[crop.seedId]);
       eng.setPlotWet(i, crop.watered);
       moveRef.current = null;
@@ -225,6 +237,7 @@ export default function App() {
     eng.clearCrop(shovelTarget);
     eng.setPlotWet(shovelTarget, false);
     store.plots[shovelTarget] = null;
+    store.savePlots();
     store.scheduleSave();
     setShovelTarget(null);
     sfx.harvest();
@@ -240,6 +253,7 @@ export default function App() {
     eng.clearCrop(shovelTarget);
     eng.setPlotWet(shovelTarget, false);
     store.plots[shovelTarget] = null;
+    store.savePlots();
     setShovelTarget(null);
     sfx.click();
     store.setBanner('CARRYING CROP — CLICK AN EMPTY PLOT TO REPLANT', '#fbbf24', 3);
@@ -275,6 +289,7 @@ export default function App() {
       mutation,
       ready: false,
     };
+    store.savePlots();
     eng.plantCrop(i, seed);
     eng.setPlotWet(i, false);
     sfx.plant();
@@ -310,6 +325,7 @@ export default function App() {
     const value = Math.floor(def.sellValue * mult);
     store.addToInventory(crop.seedId, 1);
     store.plots[i] = null;
+    store.savePlots();
     eng.clearCrop(i);
     eng.setPlotWet(i, false);
     eng.spawnCoinPopupAtPlot(i, value);
@@ -338,6 +354,7 @@ export default function App() {
         eng.spawnWaterSplashAtPlot(idx);
       }
     }
+    store.savePlots();
     store.addMission('water', 1);
     sfx.plant();
   };
