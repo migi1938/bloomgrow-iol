@@ -1,0 +1,587 @@
+import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { store } from '../game/store';
+import { filterProfanity, type PetType } from '../game/config';
+import { COSMETICS } from '../game/cosmetics';
+import {
+  countOnline, getFriendCode, listServers, makeRoomCode,
+  type FriendRow, type FriendRequestRow, type ClubRow, type ClubMemberRow, type ClubChatRow, type ServerRow,
+} from '../game/social';
+import {
+  getFriends, getFriendStatuses, sendFriendRequest, getFriendRequests,
+  acceptFriendRequest, declineFriendRequest, removeFriend,
+  createClub, joinClub, leaveClub, getMyClub, getClubMembers, getClubChat, sendClubChat, claimClubChest,
+} from '../game/social';
+import { sfx } from '../game/audio';
+
+export interface JoinIntent {
+  mode: 'quick' | 'create' | 'join' | 'friend' | 'browser';
+  code: string;
+  isPublic?: boolean;
+}
+
+interface Props {
+  onJoin: (intent: JoinIntent) => void;
+}
+
+type SocialTab = 'friends' | 'clubs' | 'shop' | 'settings' | 'servers';
+
+export function Lobby({ onJoin }: Props) {
+  const [name, setName] = useState(store.state.name);
+  const [online, setOnline] = useState(0);
+  const [tab, setTab] = useState<SocialTab | null>(null);
+  const [joinCode, setJoinCode] = useState(() => localStorage.getItem('bloomgrow_invite_room') || '');
+  const [newRoomCode] = useState(makeRoomCode());
+  const [newRoomPublic, setNewRoomPublic] = useState(true);
+  const [copied, setCopied] = useState('');
+  const [servers, setServers] = useState<ServerRow[]>([]);
+  const [nameError, setNameError] = useState('');
+
+  useEffect(() => {
+    const update = async () => {
+      setOnline(await countOnline());
+      setServers(await listServers());
+    };
+    void update();
+    const t = setInterval(() => void update(), 5000);
+    return () => clearInterval(t);
+  }, []);
+
+  const validName = name.trim().length >= 3 && name.trim().length <= 14;
+  const copy = (text: string, label: string) => {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopied(label);
+    setTimeout(() => setCopied(''), 1500);
+    sfx.click();
+  };
+
+  const startPlay = (mode: JoinIntent['mode'], code: string, isPublic = true) => {
+    if (!validName) { setNameError('Name must be 3-14 characters'); sfx.error(); return; }
+    store.state.name = filterProfanity(name.trim());
+    localStorage.setItem('bloomgrow_name', store.state.name);
+    sfx.reward();
+    onJoin({ mode, code: code.toUpperCase(), isPublic });
+  };
+
+  const btn = 'w-full py-3 rounded-xl font-extrabold text-white shadow-lg border-b-4 active:translate-y-0.5 transition-all hover:brightness-110 cursor-pointer';
+
+  return (
+    <div className="absolute inset-0 z-40 overflow-y-auto" style={{ background: 'linear-gradient(180deg, #064e3b 0%, #065f46 50%, #022c22 100%)' }}>
+      <LobbyCharacter />
+
+      <div className="relative z-10 min-h-full flex flex-col items-center justify-center py-10 px-4">
+        <div className="text-center mb-6">
+          <h1 className="text-6xl font-extrabold text-white tracking-tight" style={{ textShadow: '0 4px 0 #166534, 0 0 40px rgba(74,222,128,0.5)' }}>
+            🌱 BloomGrow.io
+          </h1>
+          <div className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/40 border border-green-400/40">
+            <span className="w-2.5 h-2.5 rounded-full bg-green-400 animate-pulse" />
+            <span className="text-green-300 font-bold text-sm">{online} Players Online</span>
+          </div>
+        </div>
+
+        <div className="w-full max-w-sm bg-black/40 backdrop-blur rounded-2xl border-2 border-white/20 p-5 shadow-2xl">
+          <label className="text-white/70 text-xs font-bold uppercase tracking-wider">Username</label>
+          <input
+            value={name}
+            onChange={(e) => { setName(e.target.value.slice(0, 14)); setNameError(''); }}
+            placeholder="Enter farmer name..."
+            className="w-full mt-1 px-3 py-2.5 rounded-xl bg-black/50 border-2 border-white/20 text-white font-bold text-center outline-none focus:border-green-400"
+          />
+          {nameError && <div className="text-red-400 text-xs font-bold mt-1">{nameError}</div>}
+
+          <div className="flex flex-col gap-2.5 mt-4">
+            <button onClick={() => startPlay('quick', 'AUTO')} className={`${btn} bg-green-500 border-green-700 text-lg`}>
+              ⚡ Quick Play
+            </button>
+            <div className="rounded-xl bg-black/30 border border-white/15 p-3">
+              <div className="text-white/80 font-bold text-sm mb-2">🏠 Create Friend Server</div>
+              <div className="flex items-center gap-2 mb-2">
+                <span className="px-3 py-1.5 rounded-lg bg-yellow-400/20 border border-yellow-400/50 text-yellow-300 font-mono font-extrabold tracking-widest">{newRoomCode}</span>
+                <button onClick={() => copy(newRoomCode, 'code')} className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">
+                  {copied === 'code' ? 'COPIED!' : '📋 Copy Code'}
+                </button>
+                <button onClick={() => copy(`${window.location.origin}/?room=${newRoomCode}`, 'link')} className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">
+                  {copied === 'link' ? 'COPIED!' : '🔗 Invite'}
+                </button>
+              </div>
+              <label className="flex items-center gap-2 text-white/70 text-xs font-semibold cursor-pointer mb-2.5">
+                <input type="checkbox" checked={newRoomPublic} onChange={(e) => setNewRoomPublic(e.target.checked)} className="accent-green-400" />
+                Public (shows in server browser)
+              </label>
+              <button onClick={() => startPlay('create', newRoomCode, newRoomPublic)} className={`${btn} bg-sky-500 border-sky-700 text-sm`}>
+                Create & Play
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <input
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 5))}
+                placeholder="ROOM CODE"
+                className="flex-1 px-3 py-2.5 rounded-xl bg-black/50 border-2 border-white/20 text-white font-mono font-bold text-center tracking-widest outline-none focus:border-pink-400"
+              />
+              <button onClick={() => joinCode.length === 5 && startPlay('join', joinCode)} className={`${btn} bg-pink-500 border-pink-700 !w-auto px-5 text-sm`}>
+                Join
+              </button>
+            </div>
+            <button onClick={() => setTab('servers')} className={`${btn} bg-purple-500 border-purple-700 text-sm`}>
+              🌐 Server Browser
+            </button>
+          </div>
+
+          <div className="flex gap-2 mt-4">
+            {([['friends', '👥'], ['clubs', '🏛️'], ['shop', '🛒'], ['settings', '⚙️']] as [SocialTab, string][]).map(([t, icon]) => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                className="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xl cursor-pointer transition-all hover:scale-105"
+                title={t}
+              >
+                {icon}
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 text-center text-white/50 text-xs font-semibold">
+            Friend ID: <span className="text-yellow-300 font-mono">{getFriendCode()}</span>
+            <button onClick={() => copy(getFriendCode(), 'fid')} className="ml-2 text-white/70 hover:text-white cursor-pointer text-[10px] underline">
+              {copied === 'fid' ? 'COPIED!' : 'copy'}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {tab === 'friends' && <SocialModal title="👥 Friends" onClose={() => setTab(null)}><FriendsTab /></SocialModal>}
+      {tab === 'clubs' && <SocialModal title="🏛️ Clubs" onClose={() => setTab(null)}><ClubsTab /></SocialModal>}
+      {tab === 'shop' && <SocialModal title="🛒 Lobby Item Shop" onClose={() => setTab(null)}><ShopTab /></SocialModal>}
+      {tab === 'settings' && <SocialModal title="⚙️ Settings" onClose={() => setTab(null)}><SettingsTab /></SocialModal>}
+      {tab === 'servers' && (
+        <SocialModal title="🌐 6-Player Server Browser" onClose={() => setTab(null)}>
+          <div className="flex flex-col gap-2">
+            {servers.length === 0 && <div className="text-white/50 italic text-sm text-center py-4">No public servers right now. Create one!</div>}
+            {servers.map((srv) => (
+              <div key={srv.code} className="flex items-center gap-3 p-2.5 rounded-xl bg-white/5 border border-white/20">
+                <span className="text-xl">🌾</span>
+                <div className="flex-1">
+                  <div className="text-white font-bold text-sm">{srv.name}</div>
+                  <div className="text-white/50 text-xs font-mono">{srv.code} · {srv.player_count}/6 players</div>
+                </div>
+                <button
+                  onClick={() => startPlay('browser', srv.code)}
+                  disabled={srv.player_count >= 6}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold ${srv.player_count >= 6 ? 'bg-white/10 text-white/40 cursor-not-allowed' : 'bg-green-500 hover:bg-green-400 text-white cursor-pointer'}`}
+                >
+                  {srv.player_count >= 6 ? 'FULL' : 'JOIN'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </SocialModal>
+      )}
+    </div>
+  );
+}
+
+function SocialModal({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
+      <div
+        className="bg-gradient-to-b from-slate-800 to-slate-900 border-2 border-white/25 rounded-2xl p-5 w-[460px] max-w-full max-h-[80vh] overflow-y-auto shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="text-xl font-extrabold text-white">{title}</h2>
+          <button onClick={onClose} className="text-white/50 hover:text-white text-xl cursor-pointer">✕</button>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// ---------- 3D spinning lobby character ----------
+
+function LobbyCharacter() {
+  const mountRef = useRef<HTMLDivElement>(null);
+  const charRef = useRef<THREE.Group | null>(null);
+  const [, force] = useState(0);
+
+  useEffect(() => store.subscribe(() => force((n) => n + 1)), []);
+
+  useEffect(() => {
+    const mount = mountRef.current;
+    if (!mount) return;
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, mount.clientWidth / mount.clientHeight, 0.1, 50);
+    camera.position.set(0, 1.6, 4.2);
+    camera.lookAt(0, 1, 0);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setSize(mount.clientWidth, mount.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    mount.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+    const key = new THREE.DirectionalLight(0xffffff, 1.4);
+    key.position.set(3, 5, 4);
+    scene.add(key);
+    const rim = new THREE.PointLight(0x4ade80, 2, 12);
+    rim.position.set(-3, 2, -3);
+    scene.add(rim);
+
+    const grp = new THREE.Group();
+    const skin = new THREE.MeshLambertMaterial({ color: 0xffcc80 });
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1.2, 0.6), new THREE.MeshLambertMaterial({ color: 0x22d3ee }));
+    body.position.y = 1.4;
+    grp.add(body);
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), skin);
+    head.position.y = 2.5;
+    grp.add(head);
+    const eyeMat = new THREE.MeshLambertMaterial({ color: 0x111111 });
+    for (const ex of [-0.2, 0.2]) {
+      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, 0.05), eyeMat);
+      eye.position.set(ex, 0.08, 0.46);
+      head.add(eye);
+    }
+    for (const px of [-0.65, 0.65]) {
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1, 0.3), skin);
+      arm.position.set(px, 1.15, 0);
+      grp.add(arm);
+    }
+    for (const px of [-0.25, 0.25]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 0.35), new THREE.MeshLambertMaterial({ color: 0x1e3a5f }));
+      leg.position.set(px, 0.45, 0);
+      grp.add(leg);
+    }
+    grp.add(new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(2, 0.1, 2)),
+      new THREE.LineBasicMaterial({ color: 0x22c55e })
+    ));
+    scene.add(grp);
+    charRef.current = grp;
+
+    let raf = 0;
+    let disposed = false;
+    const animate = () => {
+      if (disposed) return;
+      grp.rotation.y += 0.01;
+      renderer.render(scene, camera);
+      raf = requestAnimationFrame(animate);
+    };
+    animate();
+
+    const onResize = () => {
+      camera.aspect = mount.clientWidth / mount.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(mount.clientWidth, mount.clientHeight);
+    };
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      disposed = true;
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+      renderer.dispose();
+      renderer.domElement.remove();
+    };
+  }, []);
+
+  // keep hat in sync with equipped cosmetics
+  useEffect(() => {
+    const grp = charRef.current;
+    if (!grp) return;
+    grp.children.filter((c) => c.userData.isCosmetic).forEach((c) => grp.remove(c));
+    const hat = COSMETICS.find((c) => c.id === store.state.hat);
+    if (hat?.color != null) {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.25, 1.1),
+        new THREE.MeshLambertMaterial({ color: hat.color })
+      );
+      m.position.y = 3.05;
+      m.userData.isCosmetic = true;
+      grp.add(m);
+    }
+  }, [store.state.hat]);
+
+  return <div ref={mountRef} className="absolute inset-0 z-0" />;
+}
+
+// ---------- Friends ----------
+
+function FriendsTab() {
+  const [friends, setFriends] = useState<FriendRow[]>([]);
+  const [statuses, setStatuses] = useState<Record<string, { status: string; room_code: string | null }>>({});
+  const [requests, setRequests] = useState<FriendRequestRow[]>([]);
+  const [search, setSearch] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const refresh = async () => {
+    setFriends(await getFriends());
+    setStatuses(await getFriendStatuses());
+    setRequests(await getFriendRequests());
+  };
+  useEffect(() => { void refresh(); }, []);
+
+  const add = async () => {
+    const res = await sendFriendRequest(search);
+    setMsg(res.ok ? 'Request sent!' : res.error || 'Failed');
+    if (res.ok) setSearch('');
+    sfx.click();
+  };
+
+  const join = (code: string | null) => {
+    if (!code) { setMsg('Friend is in the lobby'); return; }
+    store.state.name = localStorage.getItem('bloomgrow_name') || store.state.name;
+    window.dispatchEvent(new CustomEvent('bloomgrow-join-room', { detail: { code } }));
+  };
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex gap-2">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value.toUpperCase().slice(0, 6))}
+          placeholder="Friend ID (e.g. A3B9KZ)"
+          className="flex-1 px-3 py-2 rounded-lg bg-black/50 border border-white/20 text-white font-mono text-sm outline-none focus:border-green-400"
+        />
+        <button onClick={() => void add()} className="px-3 py-2 rounded-lg bg-green-500 hover:bg-green-400 text-white text-xs font-bold cursor-pointer">Add</button>
+      </div>
+      {msg && <div className="text-xs text-yellow-300 font-semibold">{msg}</div>}
+
+      {requests.length > 0 && (
+        <div className="rounded-xl bg-white/5 border border-white/20 p-2.5">
+          <div className="text-white/60 text-xs font-bold uppercase mb-1.5">Requests</div>
+          {requests.map((r) => (
+            <div key={r.id} className="flex items-center gap-2 py-1">
+              <span className="flex-1 text-white text-sm font-semibold">{r.from_name}</span>
+              <button onClick={async () => { await acceptFriendRequest(r); void refresh(); }} className="px-2 py-1 rounded bg-green-500 text-white text-[10px] font-bold cursor-pointer">Accept</button>
+              <button onClick={async () => { await declineFriendRequest(r); void refresh(); }} className="px-2 py-1 rounded bg-red-500/70 text-white text-[10px] font-bold cursor-pointer">Decline</button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="flex flex-col gap-1.5 max-h-56 overflow-y-auto">
+        {friends.length === 0 && <div className="text-white/40 italic text-sm text-center py-3">No friends yet. Share your Friend ID!</div>}
+        {friends.map((f) => {
+          const st = statuses[f.friend_key];
+          const online = !!st;
+          return (
+            <div key={f.friend_key} className="flex items-center gap-2 p-2 rounded-lg bg-white/5 border border-white/15">
+              <span className={`w-2.5 h-2.5 rounded-full ${online && st.status === 'garden' ? 'bg-green-400' : online ? 'bg-yellow-400' : 'bg-gray-500'}`} />
+              <div className="flex-1 min-w-0">
+                <div className="text-white text-sm font-bold truncate">{f.friend_name}</div>
+                <div className="text-[10px] text-white/50 font-semibold">
+                  {online ? (st.status === 'garden' ? `🟢 In Garden ${st.room_code ? `· ${st.room_code}` : ''}` : '🟡 In Lobby') : '⚪ Offline'}
+                </div>
+              </div>
+              {online && st.status === 'garden' && st.room_code && (
+                <button onClick={() => join(st.room_code)} className="px-2 py-1 rounded bg-sky-500 hover:bg-sky-400 text-white text-[10px] font-bold cursor-pointer">Join</button>
+              )}
+              <button onClick={async () => { await removeFriend(f.friend_key); void refresh(); }} className="text-white/30 hover:text-red-400 text-xs cursor-pointer">✕</button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Clubs ----------
+
+function ClubsTab() {
+  const [club, setClub] = useState<ClubRow | null>(null);
+  const [members, setMembers] = useState<ClubMemberRow[]>([]);
+  const [chat, setChat] = useState<ClubChatRow[]>([]);
+  const [chatText, setChatText] = useState('');
+  const [createName, setCreateName] = useState('');
+  const [createTag, setCreateTag] = useState('');
+  const [joinTag, setJoinTag] = useState('');
+  const [msg, setMsg] = useState('');
+
+  const refresh = async () => {
+    const c = await getMyClub();
+    setClub(c);
+    if (c) {
+      setMembers(await getClubMembers(c.tag));
+      setChat(await getClubChat(c.tag));
+    }
+  };
+  useEffect(() => { void refresh(); }, []);
+
+  return (
+    <div className="flex flex-col gap-3">
+      {!club ? (
+        <>
+          <div className="rounded-xl bg-white/5 border border-white/20 p-3">
+            <div className="text-white font-bold text-sm mb-2">Create Club</div>
+            <div className="flex gap-2 mb-2">
+              <input value={createName} onChange={(e) => setCreateName(e.target.value.slice(0, 20))} placeholder="Club name" className="flex-1 px-2.5 py-2 rounded-lg bg-black/50 border border-white/20 text-white text-sm outline-none focus:border-purple-400" />
+              <input value={createTag} onChange={(e) => setCreateTag(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4))} placeholder="[TAG]" className="w-24 px-2.5 py-2 rounded-lg bg-black/50 border border-white/20 text-white font-mono text-sm outline-none focus:border-purple-400" />
+            </div>
+            <button onClick={async () => { const r = await createClub(createName, createTag); setMsg(r.ok ? `Club [${createTag}] created!` : r.error || 'Failed'); if (r.ok) { void refresh(); } }} className="w-full py-2 rounded-lg bg-purple-500 hover:bg-purple-400 text-white text-xs font-bold cursor-pointer">Create</button>
+          </div>
+          <div className="rounded-xl bg-white/5 border border-white/20 p-3">
+            <div className="text-white font-bold text-sm mb-2">Join Club</div>
+            <div className="flex gap-2">
+              <input value={joinTag} onChange={(e) => setJoinTag(e.target.value.toUpperCase().slice(0, 4))} placeholder="TAG" className="flex-1 px-2.5 py-2 rounded-lg bg-black/50 border border-white/20 text-white font-mono text-sm outline-none focus:border-purple-400" />
+              <button onClick={async () => { const r = await joinClub(joinTag); setMsg(r.ok ? 'Joined!' : r.error || 'Failed'); if (r.ok) { store.setClub(joinTag); void refresh(); } }} className="px-4 py-2 rounded-lg bg-purple-500 hover:bg-purple-400 text-white text-xs font-bold cursor-pointer">Join</button>
+            </div>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="rounded-xl bg-purple-500/20 border border-purple-400/40 p-3 flex items-center justify-between">
+            <div>
+              <div className="text-white font-extrabold">[{club.tag}] {club.name}</div>
+              <div className="text-white/60 text-xs">{members.length} members · Chest: {club.chest_gems} 💎</div>
+            </div>
+            <button onClick={async () => { await claimClubChest(club.tag); store.addGems(club.chest_gems); setMsg(`Claimed ${club.chest_gems} 💎!`); void refresh(); }} disabled={club.chest_gems === 0} className={`px-3 py-1.5 rounded-lg text-xs font-bold ${club.chest_gems > 0 ? 'bg-yellow-500 hover:bg-yellow-400 text-white cursor-pointer' : 'bg-white/10 text-white/40 cursor-not-allowed'}`}>Claim Chest</button>
+          </div>
+          <div className="rounded-xl bg-white/5 border border-white/20 p-2.5 max-h-40 overflow-y-auto flex flex-col gap-1">
+            {chat.length === 0 && <div className="text-white/40 italic text-xs">Club chat is quiet...</div>}
+            {chat.map((c, i) => (
+              <div key={i} className="text-xs text-white/90"><span className="text-purple-300 font-bold">{c.name}: </span>{c.text}</div>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <input value={chatText} onChange={(e) => setChatText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && chatText.trim()) { void sendClubChat(club.tag, store.state.name, chatText.trim()); setChatText(''); setTimeout(() => void refresh(), 400); } e.stopPropagation(); }} placeholder="Club chat..." className="flex-1 px-2.5 py-2 rounded-lg bg-black/50 border border-white/20 text-white text-sm outline-none focus:border-purple-400" />
+            <button onClick={() => { if (chatText.trim()) { void sendClubChat(club.tag, store.state.name, chatText.trim()); setChatText(''); setTimeout(() => void refresh(), 400); } }} className="px-3 py-2 rounded-lg bg-purple-500 hover:bg-purple-400 text-white text-xs font-bold cursor-pointer">Send</button>
+          </div>
+          <button onClick={async () => { await leaveClub(); store.setClub(null); setMsg('Left club'); void refresh(); }} className="py-2 rounded-lg bg-red-500/60 hover:bg-red-500 text-white text-xs font-bold cursor-pointer">Leave Club</button>
+        </>
+      )}
+      {msg && <div className="text-xs text-yellow-300 font-semibold">{msg}</div>}
+    </div>
+  );
+}
+
+// ---------- Item Shop ----------
+
+function ShopTab() {
+  const [, force] = useState(0);
+  useEffect(() => store.subscribe(() => force((n) => n + 1)), []);
+  const s = store.state;
+
+  const kindLabel: Record<string, string> = { hat: 'Hats', trail: 'Glowing Trails', can_skin: 'Can Skins' };
+  const kinds: ('hat' | 'trail' | 'can_skin')[] = ['hat', 'trail', 'can_skin'];
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex gap-3 text-sm font-bold justify-center">
+        <span className="text-yellow-300">🪙 {s.coins}$</span>
+        <span className="text-pink-300">💎 {s.gems}</span>
+      </div>
+      {kinds.map((k) => (
+        <div key={k}>
+          <div className="text-white/60 text-xs font-bold uppercase mb-1.5">{kindLabel[k]}</div>
+          <div className="flex flex-col gap-1.5">
+            {COSMETICS.filter((c) => c.kind === k).map((c) => {
+              const owned = s.ownedCosmetics.includes(c.id);
+              const equipped = (k === 'hat' ? s.hat : k === 'trail' ? s.trail : s.canSkin) === c.id;
+              return (
+                <div key={c.id} className={`flex items-center gap-2.5 p-2.5 rounded-xl border ${equipped ? 'border-green-400/60 bg-green-500/10' : 'bg-white/5 border-white/15'}`}>
+                  <span className="text-2xl">{c.emoji}</span>
+                  <div className="flex-1">
+                    <div className="text-white text-sm font-bold">{c.name}</div>
+                    <div className="text-xs font-bold">
+                      {owned ? <span className="text-green-400">Owned</span> : c.currency === 'coins' ? <span className="text-yellow-300">{c.price}$</span> : <span className="text-pink-300">{c.price} 💎</span>}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      if (owned) store.equipCosmetic(k === 'can_skin' ? 'canSkin' : k, equipped ? null : c.id);
+                      else if (store.buyCosmetic(c)) sfx.reward();
+                      else sfx.error();
+                    }}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-bold ${
+                      equipped ? 'bg-green-500 text-white cursor-pointer' : owned ? 'bg-white/15 hover:bg-white/25 text-white cursor-pointer' : 'bg-yellow-500 hover:bg-yellow-400 text-white cursor-pointer'
+                    }`}
+                  >
+                    {equipped ? 'UNEQUIP' : owned ? 'EQUIP' : 'BUY'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// ---------- Settings ----------
+
+function SettingsTab() {
+  const [, force] = useState(0);
+  useEffect(() => store.subscribe(() => force((n) => n + 1)), []);
+  const st = store.state.settings;
+  const [rebinding, setRebinding] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!rebinding) return;
+    const onKey = (e: KeyboardEvent) => {
+      e.preventDefault();
+      store.updateSettings({ keybinds: { ...st.keybinds, [rebinding]: e.code } });
+      setRebinding(null);
+      sfx.click();
+    };
+    window.addEventListener('keydown', onKey, { once: true });
+    return () => window.removeEventListener('keydown', onKey);
+  }, [rebinding, st.keybinds]);
+
+  const slider = 'w-full accent-green-400 cursor-pointer';
+  const row = 'flex items-center justify-between gap-3 py-2';
+
+  return (
+    <div className="flex flex-col gap-1 text-white">
+      <div className={row}>
+        <span className="text-sm font-bold">Music Volume</span>
+        <input type="range" min={0} max={1} step={0.05} value={st.musicVol} onChange={(e) => store.updateSettings({ musicVol: Number(e.target.value) })} className={`${slider} w-36`} />
+      </div>
+      <div className={row}>
+        <span className="text-sm font-bold">SFX Volume</span>
+        <input type="range" min={0} max={1} step={0.05} value={st.sfxVol} onChange={(e) => store.updateSettings({ sfxVol: Number(e.target.value) })} className={`${slider} w-36`} />
+      </div>
+      <div className={row}>
+        <span className="text-sm font-bold">Mute All</span>
+        <button onClick={() => store.updateSettings({ muted: !st.muted })} className={`px-4 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${st.muted ? 'bg-red-500' : 'bg-green-500'}`}>
+          {st.muted ? 'MUTED' : 'ON'}
+        </button>
+      </div>
+      <div className={row}>
+        <span className="text-sm font-bold">Field of View ({st.fov}°)</span>
+        <input type="range" min={60} max={110} step={1} value={st.fov} onChange={(e) => store.updateSettings({ fov: Number(e.target.value) })} className={`${slider} w-36`} />
+      </div>
+      <div className={row}>
+        <span className="text-sm font-bold">Graphics Quality</span>
+        <div className="flex gap-1">
+          {(['low', 'medium', 'high'] as const).map((q) => (
+            <button key={q} onClick={() => store.updateSettings({ quality: q })} className={`px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase cursor-pointer ${st.quality === q ? 'bg-green-500 text-white' : 'bg-white/10 text-white/60 hover:bg-white/20'}`}>{q}</button>
+          ))}
+        </div>
+      </div>
+      <div className={row}>
+        <span className="text-sm font-bold">Hide Other Pets</span>
+        <button onClick={() => store.updateSettings({ hideOtherPets: !st.hideOtherPets })} className={`px-4 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${st.hideOtherPets ? 'bg-yellow-500 text-black' : 'bg-white/15 text-white'}`}>
+          {st.hideOtherPets ? 'HIDDEN' : 'SHOWN'}
+        </button>
+      </div>
+      <div className="mt-2">
+        <div className="text-white/60 text-xs font-bold uppercase mb-1.5">Keybinds (click to rebind)</div>
+        <div className="grid grid-cols-2 gap-1.5">
+          {Object.entries(st.keybinds).map(([action, code]) => (
+            <button
+              key={action}
+              onClick={() => setRebinding(action)}
+              className={`flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-bold cursor-pointer ${rebinding === action ? 'bg-yellow-400 text-black animate-pulse' : 'bg-white/10 hover:bg-white/20 text-white'}`}
+            >
+              <span className="text-white/70">{action}</span>
+              <span className="font-mono">{rebinding === action ? 'PRESS KEY...' : code}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export type { PetType };
