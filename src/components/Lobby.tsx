@@ -27,6 +27,7 @@ interface Props {
 type SocialTab = 'friends' | 'clubs' | 'shop' | 'missions' | 'settings' | 'servers';
 
 export function Lobby({ onJoin }: Props) {
+  const [, force] = useState(0);
   const [name, setName] = useState(store.state.name);
   const [online, setOnline] = useState(0);
   const [tab, setTab] = useState<SocialTab | null>(null);
@@ -36,6 +37,8 @@ export function Lobby({ onJoin }: Props) {
   const [copied, setCopied] = useState('');
   const [servers, setServers] = useState<ServerRow[]>([]);
   const [nameError, setNameError] = useState('');
+
+  useEffect(() => store.subscribe(() => force((n) => n + 1)), []);
 
   useEffect(() => {
     const update = async () => {
