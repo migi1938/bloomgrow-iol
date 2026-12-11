@@ -108,7 +108,7 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
   if (!authed) {
     const locked = lockedUntil && lockedUntil > now;
     return (
-      <div className="absolute inset-0 z-[60] bg-black/70 flex items-center justify-center" onClick={onClose}>
+      <div className="absolute inset-0 z-[60] bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-3" onClick={onClose}>
         <div className="bg-slate-900 border-2 border-red-500/60 rounded-2xl p-6 w-80 shadow-2xl" onClick={(e) => e.stopPropagation()}>
           <div className="text-red-400 font-extrabold text-lg mb-2">🔒 Owner Access</div>
           {locked ? (
@@ -134,23 +134,29 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
     );
   }
 
-  const btn = 'px-3 py-2 rounded-lg font-bold text-xs cursor-pointer transition-all hover:brightness-110 text-white';
+  const btn = 'px-3 py-2.5 rounded-xl font-extrabold text-xs cursor-pointer transition-all hover:brightness-110 hover:-translate-y-0.5 active:translate-y-0 text-white shadow-lg shadow-black/20';
   const tabBtn = (t: Tab, label: string) => (
-    <button onClick={() => setTab(t)} className={`px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${tab === t ? 'bg-red-600 text-white' : 'bg-white/10 text-white/60 hover:bg-white/20'}`}>{label}</button>
+    <button onClick={() => setTab(t)} className={`px-3 py-2.5 rounded-xl text-xs font-extrabold cursor-pointer border transition-all ${tab === t ? 'bg-red-500/20 border-red-400/60 text-red-100 shadow-lg shadow-red-950/40' : 'bg-white/[0.04] border-white/10 text-white/55 hover:bg-white/10 hover:text-white'}`}>{label}</button>
   );
 
   return (
     <div className="absolute inset-0 z-[60] bg-black/70 flex items-center justify-center" onClick={onClose}>
-      <div className="bg-slate-900 border-2 border-red-500/60 rounded-2xl p-5 w-[600px] max-w-[94vw] max-h-[88vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-slate-800 border border-red-400/40 rounded-3xl p-5 sm:p-6 w-[860px] max-w-[96vw] max-h-[92vh] overflow-y-auto shadow-[0_25px_100px_rgba(0,0,0,0.65)]" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-3">
-          <div className="text-red-400 font-extrabold text-xl">⚙️ Owner Admin Panel</div>
+          <div><div className="text-red-300 font-black text-2xl tracking-tight">⚙️ BLOOMGROW CONTROL CENTER</div><div className="text-white/40 text-[10px] font-bold uppercase tracking-[0.22em] mt-1">Owner dashboard · Server {store.state.room} · {store.state.name}</div></div>
           <button onClick={onClose} className="text-white/50 hover:text-white text-xl cursor-pointer">✕</button>
         </div>
-        <div className="flex gap-2 mb-4">
-          {tabBtn('main', 'Events & Grants')}
-          {tabBtn('servers', '🌐 Server Hopper')}
-          {tabBtn('mods', '🛡️ Moderators')}
-          {tabBtn('update', '🚧 Update / Maintenance')}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
+          {tabBtn('main', '⚡ Controls')}
+          {tabBtn('servers', '🌐 Servers')}
+          {tabBtn('mods', '🛡️ Team')}
+          {tabBtn('update', '🚧 System')}
+        </div>
+
+        <div className="grid grid-cols-3 gap-2 mb-5">
+          <div className="rounded-2xl border border-yellow-400/20 bg-yellow-400/[0.07] p-3"><div className="text-[9px] uppercase tracking-widest text-yellow-200/60 font-black">Your Coins</div><div className="text-yellow-100 text-xl font-black">{store.state.coins.toLocaleString()} 🪙</div></div>
+          <div className="rounded-2xl border border-fuchsia-400/20 bg-fuchsia-400/[0.07] p-3"><div className="text-[9px] uppercase tracking-widest text-fuchsia-200/60 font-black">Your Gems</div><div className="text-fuchsia-100 text-xl font-black">{store.state.gems.toLocaleString()} 💎</div></div>
+          <div className="rounded-2xl border border-emerald-400/20 bg-emerald-400/[0.07] p-3"><div className="text-[9px] uppercase tracking-widest text-emerald-200/60 font-black">Farm Plots</div><div className="text-emerald-100 text-xl font-black">{store.state.plotsUnlocked}/12 🌱</div></div>
         </div>
 
         {tab === 'main' && (
@@ -222,8 +228,8 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
               ))}
             </Section>
 
-            <Section title="Secret Egg">
-              <button className={`${btn} bg-fuchsia-600`} onClick={async () => { actions.spawnEgg(); await pushServerEvent('egg', {}, scopeRoom()); addLog('Secret Egg spawned'); }}>🥚 Spawn / Reset Cooldown</button>
+            <Section title="Pet Hatchery">
+              <button className={`${btn} bg-fuchsia-600`} onClick={async () => { actions.spawnEgg(); await pushServerEvent('egg', {}, scopeRoom()); addLog('Pet hatchery cooldown reset'); }}>🥚 Reset Pet Egg Cooldown</button>
             </Section>
 
             <Section title="Global Announcement">
@@ -340,9 +346,9 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="mb-4">
-      <div className="text-[10px] uppercase tracking-wider text-white/40 font-bold mb-1.5">{title}</div>
-      <div className="grid grid-cols-2 gap-2">{children}</div>
+    <div className="mb-4 rounded-2xl border border-white/10 bg-white/[0.035] p-3 sm:p-4">
+      <div className="text-[10px] uppercase tracking-[0.18em] text-white/55 font-black mb-3">{title}</div>
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">{children}</div>
     </div>
   );
 }
