@@ -36,7 +36,13 @@ export default function App() {
 
   const handleJoinIntent = async (intent: JoinIntent) => {
     const code = intent.mode === 'quick' ? 'AUTO' : intent.code;
-    const plotIndex = await claimGardenPlot(code, store.state.name);
+    let plotIndex: number;
+    try {
+      plotIndex = await claimGardenPlot(code, store.state.name);
+    } catch (error) {
+      window.alert(`Could not claim a garden plot: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
     if (plotIndex < 0) {
       window.alert('This server already has all 4 garden plots claimed. Join another server!');
       return;
@@ -53,7 +59,13 @@ export default function App() {
   const joinRoom = async (code: string) => {
     const oldRoom = store.state.room;
     if (!store.state.inLobby && oldRoom !== code) await releaseGardenPlot(oldRoom);
-    const plotIndex = await claimGardenPlot(code, store.state.name);
+    let plotIndex: number;
+    try {
+      plotIndex = await claimGardenPlot(code, store.state.name);
+    } catch (error) {
+      window.alert(`Could not claim a garden plot: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
     if (plotIndex < 0) {
       window.alert('This server already has all 4 garden plots claimed. Join another server!');
       return;
