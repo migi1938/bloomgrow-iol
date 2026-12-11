@@ -795,10 +795,6 @@ export class GameEngine {
       const d = Math.hypot(px - shop.pos[0], pz - shop.pos[1]);
       if (d < 4.5 && (!best || d < best.distance)) best = { kind: 'shop', shop, label: shop.name, distance: d };
     }
-    if (this.eggReadyAt <= Date.now()) {
-      const d = Math.hypot(px, pz);
-      if (d < 4 && (!best || d < best.distance)) best = { kind: 'egg', label: 'SECRET CREATOR EGG', distance: d };
-    }
     if (this.isNearExpansionBoard()) {
       const d = Math.hypot(this.playerPos.x + 9, this.playerPos.z - 14);
       if (!best || d < best.distance) best = { kind: 'board', label: 'PLOT EXPANSION', distance: d };
