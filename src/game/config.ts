@@ -51,6 +51,7 @@ export const SEEDS: SeedDef[] = [
   { id: 'crystalberry', name: 'Crystal Berry', rarity: 'Legendary', price: 180, currency: 'coins', growSec: 240, sellValue: 6800, color: 0x7dd3fc, leafColor: 0x0ea5e9, emoji: '🫧' },
   { id: 'voidblossom', name: 'Void Blossom', rarity: 'Mythic', price: 300, currency: 'coins', growSec: 280, sellValue: 10500, color: 0x4c1d95, leafColor: 0x7c3aed, emoji: '🌑' },
   { id: 'cosmiclotus', name: 'Cosmic Lotus', rarity: 'Mythic', price: 500, currency: 'coins', growSec: 320, sellValue: 16000, color: 0xf0abfc, leafColor: 0xc084fc, emoji: '🪷' },
+  { id: 'chichifruit', name: 'Limited Chi Chi Fruit', rarity: 'Mythic', price: 0, currency: 'coins', growSec: 360, sellValue: 25000, color: 0xf472b6, leafColor: 0x7c3aed, emoji: '🍈' },
 ];
 
 export const SEED_BY_ID: Record<string, SeedDef> = Object.fromEntries(SEEDS.map((s) => [s.id, s]));
