@@ -1,6 +1,15 @@
 export type Rarity = 'Common' | 'Uncommon' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic';
 export type MutationType = 'Golden' | 'Giant' | 'Rainbow' | 'Shocked';
-export type PetType = 'Bee' | 'Fox' | 'Dragonfly';
+export type PetType = 'Bee' | 'Fox' | 'Dragonfly' | 'Turtle' | 'Owl' | 'Unicorn';
+export type EggType = 'Common' | 'Uncommon' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic';
+export const EGG_TYPES: { type: EggType; price: number; emoji: string; color: string; chances: string; pets: PetType[] }[] = [
+  { type: 'Common', price: 100, emoji: '🥚', color: '#9ca3af', chances: 'Bee 100%', pets: ['Bee'] },
+  { type: 'Uncommon', price: 250, emoji: '🟢', color: '#4ade80', chances: 'Bee 60% · Fox 40%', pets: ['Bee', 'Fox'] },
+  { type: 'Rare', price: 500, emoji: '🔵', color: '#60a5fa', chances: 'Fox 55% · Dragonfly 45%', pets: ['Fox', 'Dragonfly'] },
+  { type: 'Epic', price: 1000, emoji: '🟣', color: '#c084fc', chances: 'Dragonfly 55% · Turtle 45%', pets: ['Dragonfly', 'Turtle'] },
+  { type: 'Legendary', price: 2500, emoji: '🟡', color: '#fbbf24', chances: 'Turtle 60% · Owl 40%', pets: ['Turtle', 'Owl'] },
+  { type: 'Mythic', price: 6000, emoji: '💖', color: '#f472b6', chances: 'Owl 50% · Unicorn 50%', pets: ['Owl', 'Unicorn'] },
+];
 
 export interface SeedDef {
   id: string;
@@ -72,6 +81,9 @@ export const PETS: Record<PetType, PetDef> = {
   Bee: { type: 'Bee', name: 'Buzzy Bee', bodyColor: 0xfacc15, accentColor: 0x1f2937, boostLabel: '+10% Golden odds' },
   Fox: { type: 'Fox', name: 'Sly Fox', bodyColor: 0xfb923c, accentColor: 0xffffff, boostLabel: '+15% Giant odds' },
   Dragonfly: { type: 'Dragonfly', name: 'Zap Dragonfly', bodyColor: 0x22d3ee, accentColor: 0x0ea5e9, boostLabel: '+10% Shocked/Rainbow odds' },
+  Turtle: { type: 'Turtle', name: 'Shelly Turtle', bodyColor: 0x22c55e, accentColor: 0x854d0e, boostLabel: '+10% crop growth speed' },
+  Owl: { type: 'Owl', name: 'Moon Owl', bodyColor: 0xa78bfa, accentColor: 0xfef3c7, boostLabel: '+10% rare seed luck' },
+  Unicorn: { type: 'Unicorn', name: 'Starlight Unicorn', bodyColor: 0xf0abfc, accentColor: 0xffffff, boostLabel: '+15% mutation odds' },
 };
 
 export interface MissionDef {
