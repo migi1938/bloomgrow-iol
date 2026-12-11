@@ -9,10 +9,13 @@ const TRAIL_COLORS: Record<string, number> = {
   trail_rainbow: 0xec4899,
 };
 
-const ISLAND_RADIUS = 65;
+const ISLAND_RADIUS = 60;
+const YARD_POS: [number, number][] = [
+  [-30, 18], [-30, -18], [30, 18], [30, -18],
+];
+// Crop interaction points sit on the planting rows nearest each yard entrance.
 export const PLOT_POS: [number, number][] = [
-  [-14, -12], [14, -12],
-  [-14, -30], [14, -30],
+  [-22, 18], [-22, -18], [22, 18], [22, -18],
 ];
 function makeNoiseTexture(baseColor: string, grainColor: string, repeat = 4): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -42,6 +45,46 @@ function makeNoiseTexture(baseColor: string, grainColor: string, repeat = 4): TH
 }
 
 
+function makeStudTexture(baseColor: string, studColor: string): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = baseColor;
+    ctx.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 4; y++) {
+      for (let x = 0; x < 4; x++) {
+        const cx = x * 32 + 16;
+        const cy = y * 32 + 16;
+        ctx.fillStyle = 'rgba(20,55,25,0.18)';
+        ctx.fillRect(x * 32, y * 32, 32, 32);
+        ctx.fillStyle = studColor;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 5.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath();
+        ctx.arc(cx - 1.5, cy - 1.8, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.strokeStyle = 'rgba(25,65,35,0.22)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 128; i += 32) {
+      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 128); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(128, i); ctx.stroke();
+    }
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(30, 30);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 8;
+  return texture;
+}
+
 interface ShopDef {
   id: 'seed' | 'sell' | 'utility' | 'egg';
   name: string;
@@ -51,10 +94,10 @@ interface ShopDef {
 }
 
 const SHOPS: ShopDef[] = [
-  { id: 'seed', name: 'SEED SHOP', pos: [-20, 4], color: 0x8b5cf6, emoji: '🌱' },
-  { id: 'sell', name: 'SELL CROPS', pos: [-20, 16], color: 0xf97316, emoji: '💰' },
-  { id: 'egg', name: 'PET SHOP', pos: [20, 4], color: 0xec4899, emoji: '🐾' },
-  { id: 'utility', name: 'WATER & GEAR', pos: [20, 16], color: 0x38bdf8, emoji: '💧' },
+  { id: 'seed', name: 'SEED SHOP', pos: [-25, -49], color: 0x8b5cf6, emoji: '🌱' },
+  { id: 'sell', name: 'SELL CROPS', pos: [-14, -49], color: 0xf97316, emoji: '💰' },
+  { id: 'egg', name: 'PET SHOP', pos: [14, -49], color: 0xfacc15, emoji: '🐾' },
+  { id: 'utility', name: 'GEAR SHOP', pos: [25, -49], color: 0x38bdf8, emoji: '🛠️' },
 ];
 
 export interface InteractTarget {
@@ -165,176 +208,110 @@ export class GameEngine {
   }
 
   private buildGround() {
-    const grassTexture = makeNoiseTexture('#6f9f4f', '#315c2d', 6);
-    const soilTexture = makeNoiseTexture('#77502e', '#38251a', 4);
+    const grassTexture = makeStudTexture('#65bd4b', '#82d76a');
+    const pathTexture = makeStudTexture('#2878c8', '#55a2ee');
     const sandTexture = makeNoiseTexture('#d7c58f', '#a28c5d', 5);
-    this.oceanMaterial = new THREE.MeshStandardMaterial({ color: 0x3f9fbd, roughness: 0.24, metalness: 0.08, emissive: 0x062b3a, emissiveIntensity: 0.08 });
-    const water = new THREE.Mesh(
-      new THREE.BoxGeometry(320, 1, 320),
-      this.oceanMaterial
-    );
+    this.oceanMaterial = new THREE.MeshStandardMaterial({
+      color: 0x2796c7, roughness: 0.3, metalness: 0.05,
+      emissive: 0x062b3a, emissiveIntensity: 0.08,
+    });
+
+    const water = new THREE.Mesh(new THREE.BoxGeometry(260, 1, 260), this.oceanMaterial);
     water.position.y = -0.75;
     water.receiveShadow = true;
     this.scene.add(water);
-    // Soft concentric wave rings make the island feel surrounded by moving water.
+
+    // A clean, square 120 x 120 Roblox-style grass island.
+    const grass = new THREE.Mesh(
+      new THREE.BoxGeometry(120, 1, 120),
+      new THREE.MeshStandardMaterial({ color: 0x8bdc65, map: grassTexture, roughness: 1 })
+    );
+    grass.position.y = 0.4;
+    grass.receiveShadow = true;
+    grass.castShadow = false;
+    this.scene.add(grass);
+
+    // Thin sandy edge gives the square island a finished, toy-like platform profile.
+    const edge = new THREE.Mesh(
+      new THREE.BoxGeometry(121.2, 0.5, 121.2),
+      new THREE.MeshStandardMaterial({ color: 0xd9c18a, map: sandTexture, roughness: 1 })
+    );
+    edge.position.y = -0.32;
+    edge.receiveShadow = true;
+    this.scene.add(edge);
+
+    // One straight, continuous blue-tiled boulevard from the south entrance to the shops.
+    const walkway = new THREE.Mesh(
+      new THREE.BoxGeometry(20, 0.18, 112),
+      new THREE.MeshStandardMaterial({ color: 0x438fe0, map: pathTexture, roughness: 0.78 })
+    );
+    walkway.position.set(0, 1.0, 0);
+    walkway.receiveShadow = true;
+    walkway.castShadow = true;
+    this.scene.add(walkway);
+
+    // Blue curb strips frame the path without narrowing or obstructing it.
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0x174f98, roughness: 0.82 });
+    for (const x of [-10.15, 10.15]) {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 112), curbMat);
+      curb.position.set(x, 1.02, 0);
+      curb.receiveShadow = true;
+      this.scene.add(curb);
+    }
+
+    // Border trees and simple low-poly landscaping stay clear of the four yards and center lane.
+    for (let i = 0; i < 20; i++) {
+      const tree = this.makeTree();
+      const side = i % 4;
+      const offset = -48 + Math.floor(i / 4) * 24;
+      const x = side === 0 ? -53 : side === 1 ? 53 : offset;
+      const z = side === 2 ? -53 : side === 3 ? 53 : offset;
+      tree.position.set(x, 0.9, z);
+      tree.scale.setScalar(0.85 + (i % 3) * 0.12);
+      this.scene.add(tree);
+    }
+
+    const shrubMat = new THREE.MeshStandardMaterial({ color: 0x3f9d43, roughness: 1, flatShading: true });
+    for (let i = 0; i < 32; i++) {
+      const side = i % 4;
+      const along = -48 + Math.floor(i / 4) * 13;
+      const x = side < 2 ? (side === 0 ? -53 : 53) : along;
+      const z = side >= 2 ? (side === 2 ? -53 : 53) : along;
+      const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8 + (i % 3) * 0.2, 1), shrubMat);
+      bush.position.set(x, 1.1, z);
+      bush.scale.set(1.25, 0.85, 1);
+      bush.castShadow = true;
+      this.scene.add(bush);
+    }
+
+    // Decorative lamps along the outer edges, never in the center walkway.
+    const metal = new THREE.MeshStandardMaterial({ color: 0x34465b, metalness: 0.45, roughness: 0.55 });
+    const lampGlass = new THREE.MeshStandardMaterial({ color: 0xffe29a, emissive: 0xffb13b, emissiveIntensity: 0.8 });
+    for (const x of [-55, 55]) {
+      for (const z of [-38, -12, 14, 40]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.18, 3, 8), metal);
+        post.position.set(x, 1.9, z);
+        post.castShadow = true;
+        this.scene.add(post);
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), lampGlass);
+        lamp.position.set(x, 3.5, z);
+        this.scene.add(lamp);
+      }
+    }
+
+    // Soft animated shoreline rings retain the surrounding-water detail.
     for (let i = 0; i < 5; i++) {
-      const waveMat = new THREE.MeshBasicMaterial({ color: 0x8ce7f4, transparent: true, opacity: 0.12 - i * 0.014, depthWrite: false, side: THREE.DoubleSide });
-      const wave = new THREE.Mesh(new THREE.TorusGeometry(67.5 + i * 1.8, 0.055, 5, 128), waveMat);
+      const waveMat = new THREE.MeshBasicMaterial({
+        color: 0x8ce7f4, transparent: true, opacity: 0.12 - i * 0.014,
+        depthWrite: false, side: THREE.DoubleSide,
+      });
+      const wave = new THREE.Mesh(new THREE.TorusGeometry(62 + i * 1.8, 0.055, 5, 128), waveMat);
       wave.rotation.x = -Math.PI / 2;
       wave.position.y = -0.18 + i * 0.012;
       wave.userData.phase = i * 1.25;
       this.scene.add(wave);
       this.shorelineWaves.push(wave);
     }
-
-    const sand = new THREE.Mesh(
-      new THREE.CylinderGeometry(ISLAND_RADIUS + 1.6, ISLAND_RADIUS + 2.4, 0.7, 28),
-      new THREE.MeshStandardMaterial({ color: 0xeedfa0, map: sandTexture, roughness: 1 })
-    );
-    sand.position.y = -0.35;
-    sand.receiveShadow = true;
-    this.scene.add(sand);
-
-    const grass = new THREE.Mesh(
-      new THREE.CylinderGeometry(ISLAND_RADIUS, ISLAND_RADIUS + 0.5, 0.9, 24),
-      new THREE.MeshStandardMaterial({ color: 0x6fce58, map: grassTexture, roughness: 1 })
-    );
-    grass.position.y = 0.45;
-    grass.receiveShadow = true;
-    this.scene.add(grass);
-
-    const dirt = new THREE.Mesh(
-      new THREE.CylinderGeometry(ISLAND_RADIUS - 1, ISLAND_RADIUS - 4, 4, 24),
-      new THREE.MeshStandardMaterial({ color: 0x8a5a33, map: soilTexture, roughness: 1 })
-    );
-    dirt.position.y = -1.9;
-    this.scene.add(dirt);
-
-    // A second narrow sand shelf gives the island a layered shoreline.
-    const lowerBeach = new THREE.Mesh(
-      new THREE.CylinderGeometry(ISLAND_RADIUS + 0.7, ISLAND_RADIUS + 2.8, 0.55, 40),
-      new THREE.MeshStandardMaterial({ color: 0xc7ad73, map: sandTexture, roughness: 1 })
-    );
-    lowerBeach.position.y = -0.02;
-    lowerBeach.receiveShadow = true;
-    this.scene.add(lowerBeach);
-
-    const plaza = new THREE.Mesh(
-      new THREE.CylinderGeometry(12.5, 12.5, 0.25, 32),
-      new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xd9d4c5 })
-    );
-    plaza.position.y = 1.02;
-    plaza.receiveShadow = true;
-    this.scene.add(plaza);
-    const stoneMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xb9b3a3 });
-    for (let spoke = 0; spoke < 6; spoke++) {
-      const angle = (spoke / 6) * Math.PI * 2;
-      const path = new THREE.Mesh(
-        new THREE.BoxGeometry(3.2, 0.12, 28),
-        stoneMat
-      );
-      path.position.set(Math.cos(angle) * 20, 1.0, Math.sin(angle) * 20);
-      path.rotation.y = -angle;
-      path.receiveShadow = true;
-      this.scene.add(path);
-    }
-    // Walkways branch from the central plaza toward the garden and each shop.
-    const walkways: [number, number, number, number][] = [
-      [-15, 5, 16, 2.8], [15, 5, 16, 2.8],
-      [0, -10, 2.8, 18], [-20, 10, 2.8, 12], [20, 10, 2.8, 12],
-    ];
-    walkways.forEach(([x, z, width, depth]) => {
-      const path = new THREE.Mesh(new THREE.BoxGeometry(width, 0.14, depth), stoneMat);
-      path.position.set(x, 1.08, z);
-      path.receiveShadow = true;
-      this.scene.add(path);
-    });
-    for (let i = 0; i < 10; i++) {
-      const stone = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 0.9), stoneMat);
-      const ang = (i / 10) * Math.PI * 2;
-      stone.position.set(Math.cos(ang) * 10.2, 1.18, Math.sin(ang) * 10.2);
-      stone.rotation.y = -ang;
-      this.scene.add(stone);
-    }
-
-    for (let i = 0; i < 16; i++) {
-      const tree = this.makeTree();
-      const ang = (i / 16) * Math.PI * 2 + 0.15;
-      const r = ISLAND_RADIUS - 7 - (i % 3) * 2.2;
-      tree.position.set(Math.cos(ang) * r, 0.9, Math.sin(ang) * r);
-      this.scene.add(tree);
-    }
-    const rockMat = new THREE.MeshStandardMaterial({ color: 0x777c79, roughness: 1 });
-    const lanternMetal = new THREE.MeshStandardMaterial({ color: 0x3f4542, metalness: 0.55, roughness: 0.48 });
-    const lanternGlass = new THREE.MeshStandardMaterial({ color: 0xffd68a, emissive: 0xffa52e, emissiveIntensity: 1.2, roughness: 0.3 });
-    for (let i = 0; i < 18; i++) {
-      const angle = (i / 18) * Math.PI * 2 + 0.08;
-      const radius = ISLAND_RADIUS - 5.2 - (i % 3) * 1.1;
-      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8 + (i % 4) * 0.22, 1), rockMat);
-      rock.position.set(Math.cos(angle) * radius, 0.9, Math.sin(angle) * radius);
-      rock.rotation.set(Math.random() * 0.4, Math.random() * Math.PI, Math.random() * 0.4);
-      rock.scale.set(1.25, 0.72, 0.9);
-      rock.castShadow = true;
-      rock.receiveShadow = true;
-      this.scene.add(rock);
-    }
-    for (let i = 0; i < 12; i++) {
-      const angle = (i / 12) * Math.PI * 2;
-      const radius = ISLAND_RADIUS - 12;
-      const x = Math.cos(angle) * radius;
-      const z = Math.sin(angle) * radius;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.18, 2.5, 8), lanternMetal);
-      post.position.set(x, 2.1, z);
-      post.castShadow = true;
-      this.scene.add(post);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.16, 0.75), lanternMetal);
-      cap.position.set(x, 3.35, z);
-      this.scene.add(cap);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.58, 0.42), lanternGlass);
-      glass.position.set(x, 2.95, z);
-      this.scene.add(glass);
-      const glow = new THREE.PointLight(0xffbd63, 0.45, 7);
-      glow.position.set(x, 3.1, z);
-      this.scene.add(glow);
-    }
-    for (let i = 0; i < 22; i++) {
-      const bush = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.5 + Math.random() * 0.5, 1),
-        new THREE.MeshStandardMaterial({ color: i % 2 ? 0x4fae46 : 0x64c257, roughness: 1 })
-      );
-      const ang = Math.random() * Math.PI * 2;
-      const r = 22 + Math.random() * 23;
-      bush.position.set(Math.cos(ang) * r, 1.1, Math.sin(ang) * r);
-      bush.castShadow = true;
-      this.scene.add(bush);
-    }
-
-    // Fine grass tufts add natural detail with a single instanced draw call.
-    const bladeGeo = new THREE.ConeGeometry(0.065, 0.34, 4);
-    const bladeMat = new THREE.MeshStandardMaterial({ color: 0x5b963f, roughness: 1 });
-    const grassTufts = new THREE.InstancedMesh(bladeGeo, bladeMat, 520);
-    const dummy = new THREE.Object3D();
-    let placed = 0;
-    let attempts = 0;
-    while (placed < 520 && attempts < 2400) {
-      attempts++;
-      const ang = Math.random() * Math.PI * 2;
-      const radius = 15 + Math.random() * 48;
-      const x = Math.cos(ang) * radius;
-      const z = Math.sin(ang) * radius;
-      if (Math.hypot(x, z) > ISLAND_RADIUS - 4 || Math.hypot(x, z) < 14) continue;
-      if (PLOT_POS.some(([px, pz]) => Math.hypot(x - px, z - pz) < 7.3)) continue;
-      dummy.position.set(x, 1.03, z);
-      dummy.rotation.set((Math.random() - 0.5) * 0.18, Math.random() * Math.PI, (Math.random() - 0.5) * 0.18);
-      const scale = 0.65 + Math.random() * 0.8;
-      dummy.scale.set(scale, scale, scale);
-      dummy.updateMatrix();
-      grassTufts.setMatrixAt(placed++, dummy.matrix);
-    }
-    grassTufts.count = placed;
-    grassTufts.castShadow = true;
-    grassTufts.receiveShadow = true;
-    this.scene.add(grassTufts);
   }
 
   private makeTree(): THREE.Group {
@@ -376,107 +353,147 @@ export class GameEngine {
   }
 
   private buildFarm() {
-    const dirtMat = new THREE.MeshStandardMaterial({ color: 0x77502e, map: makeNoiseTexture('#77502e', '#352015', 3), roughness: 1 });
-    const wetMat = new THREE.MeshStandardMaterial({ color: 0x30251d, roughness: 0.38, metalness: 0.02 });
-    const postMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xa5713d });
-    const railMat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xc48a4e });
+    const dirtMat = new THREE.MeshStandardMaterial({
+      color: 0x80502d, map: makeNoiseTexture('#80502d', '#3a2416', 3), roughness: 1,
+    });
+    const wetMat = new THREE.MeshStandardMaterial({ color: 0x39291e, roughness: 0.42, metalness: 0.02 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x8b5a32, roughness: 0.92 });
+    const rail = new THREE.MeshStandardMaterial({ color: 0xc28a4d, roughness: 0.9 });
+    const signBoard = new THREE.MeshStandardMaterial({ color: 0x754522, roughness: 0.92 });
+    const signTrim = new THREE.MeshStandardMaterial({ color: 0xe1b36d, roughness: 0.82 });
 
-    PLOT_POS.forEach(([px, pz], i) => {
+    YARD_POS.forEach(([cx, cz], i) => {
       const plot = new THREE.Group();
-      const soil = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.5, 8.8), dirtMat);
-      soil.position.y = 1.15;
-      soil.castShadow = true;
-      soil.receiveShadow = true;
-      plot.add(soil);
-      const wet = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.44, 8.6), wetMat);
-      wet.position.y = 1.14;
+      const isLeft = cx < 0;
+      const inward = isLeft ? 1 : -1;
+
+      // Bright lawn yard pad.
+      const lawn = new THREE.Mesh(
+        new THREE.BoxGeometry(34, 0.16, 26),
+        new THREE.MeshStandardMaterial({ color: i % 2 ? 0x83d65b : 0x91df68, roughness: 1 })
+      );
+      lawn.position.y = 0.98;
+      lawn.receiveShadow = true;
+      plot.add(lawn);
+
+      // Three generous, rectangular planting beds leave walkable grass aisles.
+      for (const x of [-8, 0, 8]) {
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.28, 18), dirtMat);
+        bed.position.set(x, 1.12, 0);
+        bed.castShadow = true;
+        bed.receiveShadow = true;
+        plot.add(bed);
+      }
+
+      // Watered soil overlay follows the bed nearest the entrance.
+      const wet = new THREE.Mesh(new THREE.BoxGeometry(4.65, 0.3, 17.8), wetMat);
+      wet.position.set(inward * 8, 1.13, 0);
       wet.visible = false;
       plot.add(wet);
       this.plotMeshes[i] = wet;
-      for (const x of [-4.4, 4.4]) {
-        for (const z of [-4.4, 4.4]) {
-          const post = new THREE.Mesh(new THREE.BoxGeometry(0.2, 1.3, 0.2), postMat);
-          post.position.set(x, 1.55, z);
-          post.castShadow = true;
-          plot.add(post);
+
+      // Perimeter fence: the side facing the blue boulevard has a wide, open gate.
+      const post = (x: number, z: number, h = 1.65) => {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.34, h, 0.34), wood);
+        p.position.set(x, 1.0 + h / 2, z);
+        p.castShadow = true;
+        plot.add(p);
+      };
+      const railSegment = (x: number, z: number, w: number, d: number) => {
+        for (const y of [1.55, 2.12]) {
+          const r = new THREE.Mesh(new THREE.BoxGeometry(w, 0.18, d), rail);
+          r.position.set(x, y, z);
+          r.castShadow = true;
+          plot.add(r);
         }
+      };
+      for (const x of [-17, 17]) {
+        post(x, -13); post(x, 13);
       }
-      for (const z of [-4.4, 4.4]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.18, 0.18), railMat);
-        rail.position.set(0, 1.85, z);
-        plot.add(rail);
+      for (const z of [-13, 13]) {
+        post(-17, z); post(17, z);
+        railSegment(0, z, 34, 0.2);
       }
-      for (const x of [-4.4, 4.4]) {
-        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 8.8), railMat);
-        rail.position.set(x, 1.85, 0);
-        plot.add(rail);
+      // Back and outer side are continuous; the inner side is split around the entrance.
+      const outerX = isLeft ? -17 : 17;
+      railSegment(outerX, 0, 0.2, 26);
+      const innerX = isLeft ? 17 : -17;
+      railSegment(innerX, -8.1, 0.2, 9.8);
+      railSegment(innerX, 8.1, 0.2, 9.8);
+      post(innerX, -3.1); post(innerX, 3.1);
+
+      // A little open gate frame and a readable player sign beside the entrance.
+      const gateTop = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 6.2), rail);
+      gateTop.position.set(innerX, 2.55, 0);
+      gateTop.castShadow = true;
+      plot.add(gateTop);
+      const signX = innerX + inward * 2.4;
+      const signPost = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.75, 0.22), wood);
+      signPost.position.set(signX, 1.85, 3.8);
+      signPost.castShadow = true;
+      plot.add(signPost);
+      const board = new THREE.Mesh(new THREE.BoxGeometry(3.7, 1.05, 0.18), signBoard);
+      board.position.set(signX, 2.25, 3.8);
+      board.castShadow = true;
+      plot.add(board);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(3.85, 0.12, 0.22), signTrim);
+      trim.position.set(signX, 2.82, 3.8);
+      plot.add(trim);
+
+      // Warm corner caps make each yard easy to spot from the center path.
+      for (const [lx, lz] of [[-17, -13], [17, -13], [-17, 13], [17, 13]] as [number, number][]) {
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.28, 0.42), signTrim);
+        cap.position.set(lx, 2.0, lz);
+        plot.add(cap);
       }
-      // corner posts with glowing lanterns
-      for (const [lx, lz] of [[-4.4, -4.4], [4.4, -4.4], [-4.4, 4.4], [4.4, 4.4]]) {
-        const lantern = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.28), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xffe9a3, emissive: 0xffb020, emissiveIntensity: 0.9 }));
-        lantern.position.set(lx, 2.35, lz);
-        plot.add(lantern);
-      }
-      plot.position.set(px, 0, pz);
+
+      plot.position.set(cx, 0, cz);
       this.scene.add(plot);
       this.plots[i] = plot;
       this.cropVisuals[i] = null;
-    });
 
-    // Small expansion markers identify every usable plot.
-    PLOT_POS.forEach(([px, pz], i) => {
-      const marker = new THREE.Group();
-      const markerPost = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.5, 0.14), postMat);
-      markerPost.position.y = 0.75;
-      marker.add(markerPost);
-      const markerBoard = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.72, 0.16), new THREE.MeshStandardMaterial({ color: 0x80502f, roughness: 0.9 }));
-      markerBoard.position.y = 1.45;
-      marker.add(markerBoard);
-      marker.position.set(px - 5.1, 0, pz + 3.8);
-      this.scene.add(marker);
-      this.makeTextSprite(`PLOT ${i + 1} • OPEN`, '#fff0c4', 28, '#38210f').then((sp) => {
-        sp.position.set(px - 5.1, 1.55, pz + 3.69);
-        sp.scale.set(2.2, 0.55, 1);
+      this.makeTextSprite(`PLOT ${i + 1} · OPEN`, '#fff1cf', 30, '#38210f').then((sp) => {
+        sp.position.set(cx + signX, 2.28, cz + 3.68);
+        sp.scale.set(3.1, 0.62, 1);
         if (!this.disposed) this.scene.add(sp);
         else { sp.material.dispose(); if (sp.material.map) sp.material.map.dispose(); }
       });
     });
 
-    // A clear wooden farm sign sits just beyond the north row of plots.
-    const signWood = new THREE.MeshStandardMaterial({ color: 0x704322, roughness: 0.92 });
-    const signTrim = new THREE.MeshStandardMaterial({ color: 0xd5a45e, roughness: 0.82 });
-    for (const x of [-2.8, 2.8]) {
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.2, 0.28), signWood);
-      post.position.set(x, 2.1, -40.2);
-      post.castShadow = true;
-      this.scene.add(post);
+    // Farm identity sign sits at the far west edge so the boulevard stays clear.
+    const postMat = wood;
+    for (const z of [-3.2, 3.2]) {
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.2, 0.28), postMat);
+      p.position.set(-54, 2.1, z);
+      p.castShadow = true;
+      this.scene.add(p);
     }
-    const sign = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.8, 0.34), signWood);
-    sign.position.set(0, 4.0, -40.2);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.8, 6.8), signBoard);
+    sign.position.set(-54, 4.0, 0);
     sign.castShadow = true;
     this.scene.add(sign);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(6.65, 0.16, 0.42), signTrim);
-    trim.position.set(0, 4.92, -40.2);
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 7.0), signTrim);
+    trim.position.set(-54, 4.92, 0);
     this.scene.add(trim);
-    const glow = new THREE.PointLight(0xffd98a, 0.9, 10);
-    glow.position.set(0, 5.3, -38.8);
+    const glow = new THREE.PointLight(0xffd98a, 0.7, 9);
+    glow.position.set(-52.5, 5.1, 0);
     this.scene.add(glow);
     this.refreshFarmSign();
 
-    // Plot Expansion Board at the corner of the farm (next to first plot)
-    const board = new THREE.Group();
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(1.9, 1.3, 0.14), new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x8a5a33 }));
+    // Plot expansion board is moved to the south-west edge, away from all garden entrances.
+    const expansion = new THREE.Group();
+    const panel = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.35, 0.16), signBoard);
     panel.position.y = 2.1;
     panel.castShadow = true;
-    board.add(panel);
-    const boardPost = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.6, 0.16), postMat);
-    boardPost.position.y = 0.8;
-    board.add(boardPost);
-    board.position.set(-29, 0, 26);
-    this.scene.add(board);
-    this.expansionBoard = board;
-    this.makeTextSprite('🏗️ PLOT EXPANSION', '#ffd9a0', 52, '#3b2100').then((sp) => {
-      sp.position.set(-29, 3.4, 26);
+    expansion.add(panel);
+    const boardPost = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.7, 0.18), wood);
+    boardPost.position.y = 0.85;
+    expansion.add(boardPost);
+    expansion.position.set(-52, 0, 48);
+    this.scene.add(expansion);
+    this.expansionBoard = expansion;
+    this.makeTextSprite('PLOT EXPANSION', '#ffd9a0', 42, '#3b2100').then((sp) => {
+      sp.position.set(-52, 3.35, 48);
       this.scene.add(sp);
     });
   }
@@ -495,7 +512,8 @@ export class GameEngine {
         this.farmSignSprite.material.dispose();
         if (this.farmSignSprite.material.map) this.farmSignSprite.material.map.dispose();
       }
-      sp.position.set(0, 4.05, -39.96);
+      sp.position.set(-53.78, 4.05, 0);
+      sp.rotation.y = Math.PI / 2;
       sp.scale.set(5.5, 1.05, 1);
       this.farmSignSprite = sp;
       this.scene.add(sp);
@@ -507,7 +525,7 @@ export class GameEngine {
   }
 
   isNearExpansionBoard(): boolean {
-    return Math.hypot(this.playerPos.x + 29, this.playerPos.z - 26) < 4;
+    return Math.hypot(this.playerPos.x + 52, this.playerPos.z - 48) < 4;
   }
 
   private async makeTextSprite(text: string, color: string, size: number, stroke = '#000000'): Promise<THREE.Sprite> {
@@ -536,64 +554,71 @@ export class GameEngine {
 
   private buildShops() {
     const wood = new THREE.MeshStandardMaterial({ color: 0x8b5a35, roughness: 0.92 });
-    const stone = new THREE.MeshStandardMaterial({ color: 0x77766f, roughness: 1 });
-    const trim = new THREE.MeshStandardMaterial({ color: 0xe7d3ad, roughness: 0.86 });
+    const trim = new THREE.MeshStandardMaterial({ color: 0xffe3ad, roughness: 0.86 });
+    const roofTrim = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 });
 
     for (const shop of SHOPS) {
-      const leftSide = shop.pos[0] < 0;
-      const inward = leftSide ? 1 : -1;
       const grp = new THREE.Group();
+      const colorMat = new THREE.MeshStandardMaterial({ color: shop.color, roughness: 0.84 });
+      const darkColor = new THREE.MeshStandardMaterial({ color: new THREE.Color(shop.color).multiplyScalar(0.72), roughness: 0.88 });
 
-      const foundation = new THREE.Mesh(new THREE.BoxGeometry(10, 0.55, 8), stone);
-      foundation.position.y = 0.9;
+      const foundation = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.42, 7.4), trim);
+      foundation.position.y = 1.02;
       foundation.receiveShadow = true;
       grp.add(foundation);
 
-      const walls = new THREE.Mesh(new THREE.BoxGeometry(9.4, 4.2, 7.4), wood);
-      walls.position.y = 3.0;
-      walls.castShadow = true;
-      walls.receiveShadow = true;
-      grp.add(walls);
-
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 3.2, 4), new THREE.MeshStandardMaterial({ color: shop.color, roughness: 0.9 }));
-      roof.position.y = 6.7;
-      roof.rotation.y = Math.PI / 4;
-      roof.scale.set(1, 1, 0.72);
+      // Open-front kiosk with colorful side panels, timber posts, and a bold roof.
+      const back = new THREE.Mesh(new THREE.BoxGeometry(8.2, 3.2, 0.35), wood);
+      back.position.set(0, 2.85, -3.25);
+      back.castShadow = true;
+      grp.add(back);
+      for (const x of [-4.0, 4.0]) {
+        const side = new THREE.Mesh(new THREE.BoxGeometry(0.34, 3.2, 6.4), darkColor);
+        side.position.set(x, 2.85, -0.05);
+        side.castShadow = true;
+        grp.add(side);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, 4.2, 0.34), wood);
+        post.position.set(x, 3.0, 3.05);
+        post.castShadow = true;
+        grp.add(post);
+      }
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.55, 8.2), colorMat);
+      roof.position.set(0, 5.05, -0.1);
       roof.castShadow = true;
       grp.add(roof);
+      const roofFront = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.2, 0.3), roofTrim);
+      roofFront.position.set(0, 4.72, 3.85);
+      grp.add(roofFront);
 
-      const awning = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.28, 8.2), new THREE.MeshStandardMaterial({ color: shop.color, roughness: 0.86 }));
-      awning.position.set(inward * 5.0, 4.4, 0);
-      grp.add(awning);
-
-      const counter = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.05, 4.4), trim);
-      counter.position.set(inward * 4.1, 1.8, 0);
+      const counter = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.0, 1.0), trim);
+      counter.position.set(0, 1.85, 2.65);
       counter.castShadow = true;
       grp.add(counter);
+      const counterFront = new THREE.Mesh(new THREE.BoxGeometry(7.25, 0.62, 0.12), colorMat);
+      counterFront.position.set(0, 1.82, 3.18);
+      grp.add(counterFront);
 
-      for (const z of [-2.7, 2.7]) {
-        const window = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.5, 1.65), new THREE.MeshStandardMaterial({ color: 0x8ed3dc, roughness: 0.25, metalness: 0.1 }));
-        window.position.set(inward * 4.78, 3.0, z);
-        grp.add(window);
+      // Decorative product crates make the stalls recognizable at a distance.
+      for (let n = 0; n < 3; n++) {
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.7, 0.75), n % 2 ? trim : colorMat);
+        crate.position.set(-2.45 + n * 2.45, 2.65, 0.8);
+        crate.castShadow = true;
+        grp.add(crate);
       }
 
       grp.position.set(shop.pos[0], 0, shop.pos[1]);
       this.scene.add(grp);
 
-      const npc = { ...shop, pos: [shop.pos[0] + inward * 3.0, shop.pos[1]] as [number, number] };
+      const npc = { ...shop, pos: [shop.pos[0], shop.pos[1] + 4.5] as [number, number] };
       this.buildShopkeeper(npc);
-      const signText = shop.name;
-      this.makeTextSprite(`${shop.emoji} ${signText}`, '#ffffff', 58, '#342315').then((sp) => {
-        sp.position.set(shop.pos[0], 8.6, shop.pos[1] - 0.2);
+      this.makeTextSprite(`${shop.emoji} ${shop.name}`, '#ffffff', 48, '#26354a').then((sp) => {
+        sp.position.set(shop.pos[0], 7.0, shop.pos[1] - 0.1);
+        sp.scale.set(6.8, 1.25, 1);
         this.scene.add(sp);
       });
 
-      const path = new THREE.Mesh(new THREE.BoxGeometry(5.5, 0.12, 3.2), stone);
-      path.position.set(shop.pos[0] + inward * 7.4, 1.08, shop.pos[1]);
-      path.receiveShadow = true;
-      this.scene.add(path);
-      const lamp = new THREE.PointLight(shop.color, 0.5, 9);
-      lamp.position.set(shop.pos[0] + inward * 4.5, 5.1, shop.pos[1]);
+      const lamp = new THREE.PointLight(shop.color, 0.45, 10);
+      lamp.position.set(shop.pos[0], 5.4, shop.pos[1] + 1.5);
       this.scene.add(lamp);
     }
   }
@@ -649,7 +674,7 @@ export class GameEngine {
     npc.add(brim);
 
     npc.position.set(shop.pos[0], 1.0, shop.pos[1]);
-    npc.rotation.y = shop.pos[0] < 0 ? Math.PI / 2 : -Math.PI / 2;
+    npc.rotation.y = 0;
     npc.name = 'shopkeeper-' + shop.id;
     this.scene.add(npc);
 
@@ -1010,6 +1035,8 @@ export class GameEngine {
     fruit.position.y = 1.6;
     fruit.visible = false;
     grp.add(fruit);
+    const yard = YARD_POS[plotIndex] ?? [0, 0];
+    grp.position.set(PLOT_POS[plotIndex][0] - yard[0], 0, PLOT_POS[plotIndex][1] - yard[1]);
     this.plots[plotIndex]?.add(grp);
     this.cropVisuals[plotIndex] = grp;
   }
@@ -1062,7 +1089,7 @@ export class GameEngine {
       if (i >= store.state.plotsUnlocked) continue;
       const [x, z] = PLOT_POS[i];
       const d = Math.hypot(px - x, pz - z);
-      if (d < 6.1 && (!best || d < best.distance)) {
+      if (d < 11.5 && (!best || d < best.distance)) {
         const crop = store.plots[i];
         const label = crop ? (crop.ready ? `HARVEST ${SEED_BY_ID[crop.seedId]?.name ?? ''}` : `${SEED_BY_ID[crop.seedId]?.name ?? ''} ${Math.floor((Date.now() - crop.plantedAt) / (crop.growSec * 1000) * 100)}%`) : 'PLANT';
         best = { kind: 'plot', plotIndex: i, label, distance: d };
@@ -1237,16 +1264,9 @@ export class GameEngine {
       const wz = -dir.x * sin + dir.z * cos;
       const nextX = this.playerPos.x + wx * speed * dt;
       const nextZ = this.playerPos.z + wz * speed * dt;
-      // stay on the island (circle bound instead of square)
-      const dist = Math.hypot(nextX, nextZ);
-      const maxR = ISLAND_RADIUS - 2;
-      if (dist <= maxR) {
-        this.playerPos.x = nextX;
-        this.playerPos.z = nextZ;
-      } else {
-        this.playerPos.x = (nextX / dist) * maxR;
-        this.playerPos.z = (nextZ / dist) * maxR;
-      }
+      // Stay inside the square 120 x 120 island.
+      this.playerPos.x = THREE.MathUtils.clamp(nextX, -58, 58);
+      this.playerPos.z = THREE.MathUtils.clamp(nextZ, -58, 58);
       this.bobTime += dt * 10;
     }
     if (k.has(this.kb('jump')) && this.onGround) {
