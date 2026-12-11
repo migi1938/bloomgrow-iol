@@ -295,8 +295,17 @@ export async function claimGardenPlot(roomCode: string, playerName: string): Pro
     p_player_key: getPlayerKey(),
     p_player_name: playerName,
   });
-  if (error || typeof data !== 'number') return -1;
-  return data;
+  if (error) {
+    console.error('[BloomGrow] Plot claim RPC failed:', error);
+    throw new Error(error.message || 'Supabase rejected the plot claim.');
+  }
+  const plotIndex = typeof data === 'number' ? data
+    : typeof data === 'string' && data.trim() !== '' ? Number(data) : NaN;
+  if (!Number.isInteger(plotIndex)) {
+    console.error('[BloomGrow] Unexpected plot claim response:', data);
+    throw new Error('Unexpected response from the plot-claim function. Check the browser console.');
+  }
+  return plotIndex;
 }
 
 export async function touchGardenPlot(roomCode: string): Promise<void> {
