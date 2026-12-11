@@ -24,7 +24,7 @@ interface Props {
   onJoin: (intent: JoinIntent) => void;
 }
 
-type SocialTab = 'friends' | 'clubs' | 'shop' | 'settings' | 'servers';
+type SocialTab = 'friends' | 'clubs' | 'shop' | 'missions' | 'settings' | 'servers';
 
 export function Lobby({ onJoin }: Props) {
   const [name, setName] = useState(store.state.name);
@@ -91,9 +91,20 @@ export function Lobby({ onJoin }: Props) {
           {nameError && <div className="text-red-400 text-xs font-bold mt-1">{nameError}</div>}
 
           <div className="flex flex-col gap-2.5 mt-4">
-            <button onClick={() => startPlay('quick', 'AUTO')} className={`${btn} bg-green-500 border-green-700 text-lg`}>
-              ⚡ Quick Play
+            <button onClick={() => startPlay('quick', 'AUTO')} className={`${btn} bg-gradient-to-b from-lime-400 via-green-500 to-emerald-600 border-emerald-800 text-2xl py-5 shadow-[0_8px_30px_rgba(34,197,94,0.35)]`}>
+              ▶ PLAY
+              <span className="block text-xs font-bold text-green-50/90 mt-1 tracking-wider">JUMP INTO YOUR GARDEN</span>
             </button>
+            <div className="grid grid-cols-2 gap-2">
+              <div className="rounded-xl bg-black/35 border border-yellow-300/25 p-2.5 text-center">
+                <div className="text-yellow-300 text-xs font-bold uppercase">Coins</div>
+                <div className="text-white text-xl font-extrabold">🪙 {store.state.coins}</div>
+              </div>
+              <div className="rounded-xl bg-black/35 border border-pink-300/25 p-2.5 text-center">
+                <div className="text-pink-300 text-xs font-bold uppercase">Gems</div>
+                <div className="text-white text-xl font-extrabold">💎 {store.state.gems}</div>
+              </div>
+            </div>
             <div className="rounded-xl bg-black/30 border border-white/15 p-3">
               <div className="text-white/80 font-bold text-sm mb-2">🏠 Create Friend Server</div>
               <div className="flex items-center gap-2 mb-2">
@@ -129,15 +140,25 @@ export function Lobby({ onJoin }: Props) {
             </button>
           </div>
 
-          <div className="flex gap-2 mt-4">
-            {([['friends', '👥'], ['clubs', '🏛️'], ['shop', '🛒'], ['settings', '⚙️']] as [SocialTab, string][]).map(([t, icon]) => (
+          <div className="grid grid-cols-2 gap-2 mt-4">
+            {([
+              ['friends', '👥', 'FRIENDS', 'Add friends & join them'],
+              ['clubs', '🏛️', 'CLUBS', 'Build a team together'],
+              ['shop', '🛍️', 'ITEM SHOP', 'Spend your earned gems'],
+              ['missions', '🎯', 'MISSIONS', 'Complete tasks for gems'],
+              ['servers', '🌐', 'SERVERS', 'Find a garden to join'],
+              ['settings', '⚙️', 'SETTINGS', 'Customize your game'],
+            ] as [SocialTab, string, string, string][]).map(([t, icon, label, hint]) => (
               <button
                 key={t}
                 onClick={() => setTab(t)}
-                className="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-xl cursor-pointer transition-all hover:scale-105"
-                title={t}
+                className="flex items-center gap-3 p-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-left cursor-pointer transition-all hover:scale-[1.02]"
               >
-                {icon}
+                <span className="text-2xl">{icon}</span>
+                <span className="min-w-0">
+                  <span className="block text-white font-extrabold text-xs tracking-wide">{label}</span>
+                  <span className="block text-white/55 text-[10px] mt-0.5">{hint}</span>
+                </span>
               </button>
             ))}
           </div>
@@ -152,7 +173,8 @@ export function Lobby({ onJoin }: Props) {
 
       {tab === 'friends' && <SocialModal title="👥 Friends" onClose={() => setTab(null)}><FriendsTab /></SocialModal>}
       {tab === 'clubs' && <SocialModal title="🏛️ Clubs" onClose={() => setTab(null)}><ClubsTab /></SocialModal>}
-      {tab === 'shop' && <SocialModal title="🛒 Lobby Item Shop" onClose={() => setTab(null)}><ShopTab /></SocialModal>}
+      {tab === 'shop' && <SocialModal title="🛍️ Gem Item Shop" onClose={() => setTab(null)}><ShopTab /></SocialModal>}
+      {tab === 'missions' && <SocialModal title="🎯 Missions & Gem Rewards" onClose={() => setTab(null)}><LobbyMissionsTab /></SocialModal>}
       {tab === 'settings' && <SocialModal title="⚙️ Settings" onClose={() => setTab(null)}><SettingsTab /></SocialModal>}
       {tab === 'servers' && (
         <SocialModal title="🌐 6-Player Server Browser" onClose={() => setTab(null)}>
@@ -450,6 +472,60 @@ function ClubsTab() {
         </>
       )}
       {msg && <div className="text-xs text-yellow-300 font-semibold">{msg}</div>}
+    </div>
+  );
+}
+
+// ---------- Lobby Missions ----------
+
+function LobbyMissionsTab() {
+  const [, force] = useState(0);
+  useEffect(() => store.subscribe(() => force((n) => n + 1)), []);
+  const s = store.state;
+  const mission = s.activeMission;
+  const progress = mission ? Math.min(s.missionCount, mission.target) : 0;
+  const percent = mission ? (progress / mission.target) * 100 : 100;
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="rounded-xl border border-pink-300/30 bg-pink-500/10 p-3 flex items-center justify-between">
+        <div>
+          <div className="text-white font-extrabold">Your Gem Wallet</div>
+          <div className="text-white/55 text-xs">Finish missions to unlock shop items</div>
+        </div>
+        <div className="text-pink-200 text-xl font-extrabold">💎 {s.gems}</div>
+      </div>
+      {mission ? (
+        <div className="rounded-xl border border-green-300/30 bg-green-500/10 p-3">
+          <div className="text-green-300 text-[10px] font-extrabold tracking-widest uppercase">Current Mission</div>
+          <div className="text-white font-extrabold text-lg mt-1">{mission.desc}</div>
+          <div className="flex justify-between text-xs text-white/65 mt-3">
+            <span>Progress: {progress}/{mission.target}</span>
+            <span className="text-yellow-200 font-bold">+{mission.rewardGems} 💎 · +{mission.rewardCoins} 🪙</span>
+          </div>
+          <div className="h-2.5 rounded-full bg-black/40 overflow-hidden mt-2">
+            <div className="h-full rounded-full bg-gradient-to-r from-lime-400 to-emerald-400 transition-all" style={{ width: `${percent}%` }} />
+          </div>
+          <div className="text-white/55 text-[11px] mt-2">Play your garden and complete the task. Your rewards are added automatically!</div>
+        </div>
+      ) : (
+        <div className="rounded-xl border border-yellow-300/30 bg-yellow-500/10 p-4 text-center">
+          <div className="text-3xl">🏆</div>
+          <div className="text-white font-extrabold mt-1">All missions completed!</div>
+          <div className="text-white/60 text-xs mt-1">You finished every available mission.</div>
+        </div>
+      )}
+      <div className="rounded-xl bg-white/5 border border-white/15 p-3">
+        <div className="text-white font-extrabold text-sm mb-2">How to earn gems</div>
+        <div className="grid grid-cols-1 gap-2 text-xs text-white/75">
+          <div>🌱 Buy seeds from the Seed Shop</div>
+          <div>🥕 Harvest crops from your plots</div>
+          <div>💧 Water your garden plots</div>
+          <div>💰 Sell crops at the Sell Shop</div>
+          <div>🐝 Hatch a pet at the Pet Shop</div>
+        </div>
+      </div>
+      <div className="text-center text-white/45 text-[10px]">Gem rewards are paid automatically when the active mission is completed. Spend gems on hats, trails, and watering-can skins.</div>
     </div>
   );
 }
