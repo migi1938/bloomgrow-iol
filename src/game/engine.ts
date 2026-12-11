@@ -11,8 +11,8 @@ const TRAIL_COLORS: Record<string, number> = {
 
 const ISLAND_RADIUS = 65;
 export const PLOT_POS: [number, number][] = [
-  [-11, -14], [0, -14], [11, -14],
-  [-11, -24], [0, -24], [11, -24],
+  [-16, -12], [0, -12], [16, -12],
+  [-16, -29], [0, -29], [16, -29],
 ];
 function makeNoiseTexture(baseColor: string, grainColor: string, repeat = 4): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -396,19 +396,19 @@ export class GameEngine {
     const signTrim = new THREE.MeshStandardMaterial({ color: 0xd5a45e, roughness: 0.82 });
     for (const x of [-2.8, 2.8]) {
       const post = new THREE.Mesh(new THREE.BoxGeometry(0.28, 4.2, 0.28), signWood);
-      post.position.set(x, 2.1, -33.2);
+      post.position.set(x, 2.1, -40.2);
       post.castShadow = true;
       this.scene.add(post);
     }
     const sign = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.8, 0.34), signWood);
-    sign.position.set(0, 4.0, -33.2);
+    sign.position.set(0, 4.0, -40.2);
     sign.castShadow = true;
     this.scene.add(sign);
     const trim = new THREE.Mesh(new THREE.BoxGeometry(6.65, 0.16, 0.42), signTrim);
-    trim.position.set(0, 4.92, -33.2);
+    trim.position.set(0, 4.92, -40.2);
     this.scene.add(trim);
     const glow = new THREE.PointLight(0xffd98a, 0.9, 10);
-    glow.position.set(0, 5.3, -31.8);
+    glow.position.set(0, 5.3, -38.8);
     this.scene.add(glow);
     this.refreshFarmSign();
 
@@ -444,7 +444,7 @@ export class GameEngine {
         this.farmSignSprite.material.dispose();
         if (this.farmSignSprite.material.map) this.farmSignSprite.material.map.dispose();
       }
-      sp.position.set(0, 4.05, -32.96);
+      sp.position.set(0, 4.05, -39.96);
       sp.scale.set(5.5, 1.05, 1);
       this.farmSignSprite = sp;
       this.scene.add(sp);
