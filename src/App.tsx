@@ -13,7 +13,7 @@ import { ShopModal, type ShopView } from './components/ShopModals';
 import { AdminPanel, WatchAdModal, MissionsPanel, PauseMenu, type AdminActions } from './components/AdminPanel';
 import { InGameSettings } from './components/InGameSettings';
 import { Lobby, type JoinIntent } from './components/Lobby';
-import { setPresence, pollServerEvents, upsertServer, getServer, getMaintenance } from './game/social';
+import { setPresence, pollServerEvents, upsertServer, getServer, getMaintenance, claimGardenPlot, touchGardenPlot, releaseGardenPlot, getGardenPlotOwners } from './game/social';
 import { getPlayerKey } from './game/db';
 
 type Modal = ShopView | { kind: 'missions' } | { kind: 'pause' } | { kind: 'watchad' } | { kind: 'settings' } | null;
@@ -34,12 +34,15 @@ export default function App() {
   const [maintenanceMsg, setMaintenanceMsg] = useState<string | null>(null);
   const eventCursor = useRef(new Date(0).toISOString());
 
-  const handleJoinIntent = (intent: JoinIntent) => {
-    let code = intent.code;
-    if (intent.mode === 'quick') {
-      code = 'AUTO';
+  const handleJoinIntent = async (intent: JoinIntent) => {
+    const code = intent.mode === 'quick' ? 'AUTO' : intent.code;
+    const plotIndex = await claimGardenPlot(code, store.state.name);
+    if (plotIndex < 0) {
+      window.alert('This server already has all 4 garden plots claimed. Join another server!');
+      return;
     }
     store.state.room = code;
+    store.setOwnedPlot(plotIndex);
     store.state.inLobby = false;
     setInLobby(false);
     void setPresence(store.state.name, 'garden', code);
@@ -47,12 +50,20 @@ export default function App() {
     void store.hydrate();
   };
 
-  const joinRoom = (code: string) => {
+  const joinRoom = async (code: string) => {
+    const oldRoom = store.state.room;
+    if (!store.state.inLobby && oldRoom !== code) await releaseGardenPlot(oldRoom);
+    const plotIndex = await claimGardenPlot(code, store.state.name);
+    if (plotIndex < 0) {
+      window.alert('This server already has all 4 garden plots claimed. Join another server!');
+      return;
+    }
     store.state.room = code;
+    store.setOwnedPlot(plotIndex);
     void setPresence(store.state.name, 'garden', code);
     void upsertServer(code, `Server ${code}`, true, 1, getPlayerKey()).catch(() => {});
     setModal(null);
-    store.setBanner(`JOINED SERVER ${code}`, '#22c55e', 3);
+    store.setBanner(`YOUR GARDEN IS PLOT ${plotIndex + 1}!`, '#22c55e', 3);
   };
 
   useEffect(() => {
@@ -83,6 +94,7 @@ export default function App() {
         void setPresence(store.state.name, 'lobby', null);
       } else {
         void setPresence(store.state.name, 'garden', store.state.room);
+        void touchGardenPlot(store.state.room);
         void upsertServer(store.state.room, `Server ${store.state.room}`, true, 1, getPlayerKey()).catch(() => {});
       }
       const events = await pollServerEvents(eventCursor.current);
@@ -155,6 +167,13 @@ export default function App() {
     eng.onInteract = (t) => interactRef.current(t);
     eng.refreshCosmetics();
     eng.updateHeldItem(store.state.hotbar[store.state.hotbarSelected]);
+    void getGardenPlotOwners(store.state.room).then((rows) => {
+      if (engineRef.current === eng) {
+        const owners: (string | null)[] = [null, null, null, null];
+        for (const row of rows) owners[row.plot_index] = row.player_name;
+        eng.setPlotOwners(owners);
+      }
+    });
     for (let i = 0; i < store.plots.length; i++) {
       const crop = store.plots[i];
       if (!crop) continue;
@@ -700,7 +719,7 @@ export default function App() {
       {modal?.kind === 'pause' && (
         <PauseMenu
           onSettings={() => setModal({ kind: 'settings' })}
-          onLobby={() => { setModal(null); setInLobby(true); store.state.inLobby = true; void setPresence(store.state.name, 'lobby', null); }}
+          onLobby={() => { setModal(null); void releaseGardenPlot(store.state.room); store.clearOwnedPlot(); setInLobby(true); store.state.inLobby = true; void setPresence(store.state.name, 'lobby', null); }}
           onClose={() => setModal(null)}
         />
       )}
