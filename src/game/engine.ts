@@ -1521,8 +1521,27 @@ export class GameEngine {
     this.oceanMaterial.emissiveIntensity = 0.16 - daylight * 0.08;
   }
 
-  private animate = () => {
+  private nextFrameAt = 0;
+  private fpsSampleTime = 0;
+  private fpsFrameCount = 0;
+  onFps?: (fps: number) => void;
+
+  private animate = (timestamp = performance.now()) => {
     if (this.disposed) return;
+    const fpsLimit = store.state.settings.fpsLimit ?? 0;
+    const frameInterval = fpsLimit > 0 ? 1000 / fpsLimit : 0;
+    if (frameInterval > 0 && timestamp < this.nextFrameAt) {
+      this.raf = requestAnimationFrame(this.animate);
+      return;
+    }
+    this.nextFrameAt = frameInterval > 0 ? timestamp + frameInterval : timestamp;
+    this.fpsFrameCount++;
+    if (this.fpsSampleTime === 0) this.fpsSampleTime = timestamp;
+    if (timestamp - this.fpsSampleTime >= 500) {
+      this.onFps?.(Math.round(this.fpsFrameCount * 1000 / (timestamp - this.fpsSampleTime)));
+      this.fpsFrameCount = 0;
+      this.fpsSampleTime = timestamp;
+    }
     const dt = Math.min(0.05, this.clock.getDelta());
     this.updateWorldLighting();
     this.applySettings();
