@@ -11,8 +11,8 @@ const TRAIL_COLORS: Record<string, number> = {
 
 const ISLAND_RADIUS = 65;
 export const PLOT_POS: [number, number][] = [
-  [-16, -12], [0, -12], [16, -12],
-  [-16, -29], [0, -29], [16, -29],
+  [-14, -12], [14, -12],
+  [-14, -30], [14, -30],
 ];
 function makeNoiseTexture(baseColor: string, grainColor: string, repeat = 4): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
