@@ -96,7 +96,7 @@ function SeedShop() {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        {SEEDS.map((seed) => {
+        {SEEDS.filter((seed) => seed.id !== 'chichifruit').map((seed) => {
           const stock = store.state.seedStock[seed.id] || 0;
           const afford = (seed.currency === 'gems' ? s.gems >= seed.price : s.coins >= seed.price) && stock > 0;
           const rarity = RARITY_COLORS[seed.rarity];
