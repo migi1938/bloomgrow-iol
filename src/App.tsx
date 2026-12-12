@@ -281,7 +281,7 @@ export default function App() {
       window.clearInterval(sync);
       void supabase.removeChannel(channel);
     };
-  }, [inLobby]);
+  }, [inLobby, store.state.room]);
 
   const openShopFor = (t: InteractTarget) => {
     if (t.kind === 'shop' && t.shop) {
