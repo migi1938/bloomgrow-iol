@@ -230,9 +230,37 @@ export async function removeServer(code: string): Promise<boolean> {
 
 // --- Global server events (admin) ---
 
+const ADMIN_SECRET_KEY = 'bloomgrow_admin_secret';
+
+async function callAdminFunction(secret: string, body: Record<string, unknown>): Promise<boolean> {
+  const url = import.meta.env.VITE_SUPABASE_URL as string;
+  const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+  try {
+    const response = await fetch(`${url}/functions/v1/bloomgrow-admin`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: anonKey,
+        'x-bloomgrow-admin-key': secret,
+      },
+      body: JSON.stringify(body),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function verifyAdminSecret(secret: string): Promise<boolean> {
+  const ok = await callAdminFunction(secret, { type: 'verify' });
+  if (ok) sessionStorage.setItem(ADMIN_SECRET_KEY, secret);
+  return ok;
+}
+
 export async function pushServerEvent(type: string, payload: Record<string, unknown>, roomCode: string | null): Promise<boolean> {
-  const { error } = await supabase.from('server_events').insert({ type, payload, room_code: roomCode });
-  return !error;
+  const secret = sessionStorage.getItem(ADMIN_SECRET_KEY);
+  if (!secret) return false;
+  return callAdminFunction(secret, { type, payload, room_code: roomCode });
 }
 
 export async function pollServerEvents(sinceISO: string): Promise<{ type: string; payload: Record<string, unknown>; room_code: string | null }[]> {
