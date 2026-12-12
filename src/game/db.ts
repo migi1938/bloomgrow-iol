@@ -133,6 +133,8 @@ export async function getTopPlayers(): Promise<{ name: string; coins: number; ge
     supabase.from('player_saves').select('name, coins, gems').order('coins', { ascending: false }).limit(6),
     supabase.from('player_saves').select('name, coins, gems').order('gems', { ascending: false }).limit(6),
   ]);
+  if (coinResult.error) throw new Error(`Coins leaderboard: ${coinResult.error.message}`);
+  if (gemResult.error) throw new Error(`Gems leaderboard: ${gemResult.error.message}`);
   const byName = new Map<string, { name: string; coins: number; gems: number }>();
   for (const row of [...(coinResult.data ?? []), ...(gemResult.data ?? [])]) {
     const name = String(row.name || '');
