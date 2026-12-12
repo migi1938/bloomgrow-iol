@@ -99,11 +99,11 @@ export function Lobby({ onJoin }: Props) {
   const btn = 'w-full py-3 rounded-xl font-extrabold text-white shadow-lg border-b-4 active:translate-y-0.5 transition-all hover:brightness-110 cursor-pointer';
 
   return (
-    <div className="absolute inset-0 z-40 overflow-y-auto" style={{ background: 'linear-gradient(180deg, #064e3b 0%, #065f46 50%, #022c22 100%)' }}>
+    <div className="absolute inset-0 z-40 overflow-y-auto" style={{ background: '#55c8f5' }}>
       <LobbyCharacter />
 
-      <div className="relative z-10 min-h-full flex flex-col items-center justify-center py-10 px-4">
-        <div className="text-center mb-6 rounded-3xl border border-emerald-200/30 bg-emerald-950/35 backdrop-blur-sm px-8 py-5 shadow-2xl">
+      <div className="relative z-10 min-h-full flex flex-col items-start justify-between py-5 px-4 md:px-7">
+        <div className="text-left mb-4 rounded-2xl border-2 border-white/60 bg-sky-700/55 backdrop-blur-sm px-5 py-3 shadow-xl">
           <h1 className="text-5xl md:text-6xl font-black text-white tracking-tight" style={{ textShadow: '0 4px 0 #166534, 0 0 40px rgba(74,222,128,0.5)' }}>
             🌱 BloomGrow.io
           </h1>
@@ -113,7 +113,7 @@ export function Lobby({ onJoin }: Props) {
           </div>
         </div>
 
-        <div className="w-full max-w-5xl bg-slate-950/65 backdrop-blur-xl rounded-3xl border border-emerald-200/25 p-5 md:p-7 shadow-2xl">
+        <div className="w-full max-w-[440px] bg-amber-950/75 backdrop-blur-md rounded-2xl border-4 border-amber-700/80 p-4 shadow-2xl">
           <label className="text-white/70 text-xs font-bold uppercase tracking-wider">Username</label>
           <input
             value={name}
@@ -127,8 +127,8 @@ export function Lobby({ onJoin }: Props) {
           </button>
           {googleError && <div className="text-red-300 text-xs font-semibold mt-1">{googleError}</div>}
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
-            <button onClick={() => startPlay('quick', 'AUTO')} className={`${btn} md:row-span-2 bg-gradient-to-b from-lime-400 via-green-500 to-emerald-600 border-emerald-800 text-2xl py-8 shadow-[0_8px_30px_rgba(34,197,94,0.35)]`}>
+          <div className="grid grid-cols-1 gap-2 mt-3">
+            <button onClick={() => startPlay('quick', 'AUTO')} className={`${btn} bg-gradient-to-b from-lime-400 via-green-500 to-emerald-600 border-green-900 text-2xl py-5 shadow-[0_8px_30px_rgba(34,197,94,0.35)]`}>
               ▶ PLAY
               <span className="block text-xs font-bold text-green-50/90 mt-1 tracking-wider">JUMP INTO YOUR GARDEN</span>
             </button>
@@ -273,14 +273,15 @@ function LobbyCharacter() {
     if (!mount) return;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, mount.clientWidth / mount.clientHeight, 0.1, 50);
-    camera.position.set(0, 2.1, 7.8);
-    camera.lookAt(0, 1.1, -1.4);
+    camera.position.set(0, 7.5, 17);
+    camera.lookAt(0, 0.8, -3);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     mount.appendChild(renderer.domElement);
 
-    scene.background = new THREE.Color(0x9bd8ef);
+    scene.background = new THREE.Color(0x55c8f5);
+    scene.fog = new THREE.Fog(0x9bdcf5, 35, 85);
     scene.add(new THREE.AmbientLight(0xffffff, 0.8));
     const key = new THREE.DirectionalLight(0xffffff, 1.4);
     key.position.set(3, 5, 4);
@@ -289,29 +290,62 @@ function LobbyCharacter() {
     rim.position.set(-3, 2, -3);
     scene.add(rim);
 
-    const grass = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshLambertMaterial({ color: 0x4f9b45 }));
+    // Bright studded grass baseplate and raised farm beds inspired by classic browser farming lobbies.
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshLambertMaterial({ color: 0x65d84a }));
     grass.rotation.x = -Math.PI / 2;
-    grass.position.set(0, -0.08, -4);
+    grass.position.y = -0.12;
     scene.add(grass);
-    const path = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 18), new THREE.MeshLambertMaterial({ color: 0xc6a56b }));
-    path.rotation.x = -Math.PI / 2;
-    path.position.set(0, -0.055, -4);
-    scene.add(path);
-    for (let row = 0; row < 3; row++) {
-      for (let side = -1; side <= 1; side += 2) {
-        const bed = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.28, 1.5), new THREE.MeshLambertMaterial({ color: 0x70452c }));
-        bed.position.set(side * 3.2, 0.02, -2.2 - row * 2.8);
-        scene.add(bed);
-        for (let plant = 0; plant < 4; plant++) {
-          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.45, 5), new THREE.MeshLambertMaterial({ color: 0x287a38 }));
-          stem.position.set(side * 3.2 - 0.8 + plant * 0.52, 0.38, -2.2 - row * 2.8);
+    const studs = new THREE.Group();
+    const studGeo = new THREE.CylinderGeometry(0.105, 0.105, 0.045, 10);
+    const studMat = new THREE.MeshLambertMaterial({ color: 0x4fbd3d });
+    for (let x = -18; x <= 18; x += 0.72) {
+      for (let z = -25; z <= 22; z += 0.72) {
+        const stud = new THREE.Mesh(studGeo, studMat);
+        stud.position.set(x, -0.075, z);
+        studs.add(stud);
+      }
+    }
+    scene.add(studs);
+    const soilMat = new THREE.MeshLambertMaterial({ color: 0x75401f });
+    const woodMat = new THREE.MeshLambertMaterial({ color: 0x8b512b });
+    const capMat = new THREE.MeshLambertMaterial({ color: 0xb77742 });
+    const addBed = (x: number, z: number, width: number, depth: number, planted: boolean) => {
+      const soil = new THREE.Mesh(new THREE.BoxGeometry(width, 0.28, depth), soilMat);
+      soil.position.set(x, 0.12, z);
+      scene.add(soil);
+      const rail = (px: number, py: number, pz: number, sx: number, sy: number, sz: number) => {
+        const log = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), woodMat);
+        log.position.set(px, py, pz);
+        scene.add(log);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(sx * 1.08, 0.12, sz * 1.08), capMat);
+        cap.position.set(px, py + sy / 2, pz);
+        scene.add(cap);
+      };
+      rail(x, 0.42, z - depth / 2, width + 0.35, 0.42, 0.34);
+      rail(x, 0.42, z + depth / 2, width + 0.35, 0.42, 0.34);
+      rail(x - width / 2, 0.42, z, 0.34, 0.42, depth);
+      rail(x + width / 2, 0.42, z, 0.34, 0.42, depth);
+      if (planted) {
+        for (let p = 0; p < 5; p++) {
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.55, 6), new THREE.MeshLambertMaterial({ color: 0x238b38 }));
+          stem.position.set(x - width * 0.36 + p * width * 0.18, 0.53, z);
           scene.add(stem);
-          const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.16, 7, 6), new THREE.MeshLambertMaterial({ color: plant % 2 ? 0xffd34e : 0xf58ac8 }));
-          bloom.position.set(side * 3.2 - 0.8 + plant * 0.52, 0.66, -2.2 - row * 2.8);
+          const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.23, 8, 7), new THREE.MeshLambertMaterial({ color: p % 2 ? 0xffcf42 : 0xf28ab5 }));
+          bloom.position.set(x - width * 0.36 + p * width * 0.18, 0.86, z);
           scene.add(bloom);
         }
       }
-    }
+    };
+    addBed(-7, -8, 5.2, 4.2, true);
+    addBed(0, -10, 5.2, 4.2, false);
+    addBed(7, -8, 5.2, 4.2, true);
+    addBed(-7, -17, 5.2, 4.2, false);
+    addBed(0, -19, 5.2, 4.2, true);
+    addBed(7, -17, 5.2, 4.2, false);
+    const path = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 42), new THREE.MeshLambertMaterial({ color: 0xb98a50 }));
+    path.rotation.x = -Math.PI / 2;
+    path.position.set(0, -0.105, -8);
+    scene.add(path);
     const grp = new THREE.Group();
     const skin = new THREE.MeshLambertMaterial({ color: 0xffcc80 });
     const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1.2, 0.6), new THREE.MeshLambertMaterial({ color: 0x22d3ee }));
@@ -340,6 +374,16 @@ function LobbyCharacter() {
       new THREE.EdgesGeometry(new THREE.BoxGeometry(2, 0.1, 2)),
       new THREE.LineBasicMaterial({ color: 0x22c55e })
     ));
+    const hatBrim = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.78, 0.12, 12), new THREE.MeshLambertMaterial({ color: 0xc58b35 }));
+    hatBrim.position.y = 2.98;
+    grp.add(hatBrim);
+    const hatCrown = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.52, 0.42, 10), new THREE.MeshLambertMaterial({ color: 0xd9a447 }));
+    hatCrown.position.y = 3.22;
+    grp.add(hatCrown);
+    const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.525, 0.525, 0.08, 10), new THREE.MeshLambertMaterial({ color: 0x704321 }));
+    hatBand.position.y = 3.12;
+    grp.add(hatBand);
+    grp.position.set(0, 0, 3.4);
     scene.add(grp);
     charRef.current = grp;
 
@@ -347,7 +391,7 @@ function LobbyCharacter() {
     let disposed = false;
     const animate = () => {
       if (disposed) return;
-      grp.rotation.y += 0.01;
+      grp.rotation.y = Math.sin(performance.now() * 0.00035) * 0.08;
       renderer.render(scene, camera);
       raf = requestAnimationFrame(animate);
     };
