@@ -1,4 +1,4 @@
-import { supabase, getPlayerKey } from './db';
+import { supabase, getPlayerKey, getOrCreateFriendCode } from './db';
 import { filterProfanity } from './config';
 
 export interface FriendRow { friend_key: string; friend_name: string }
@@ -20,13 +20,7 @@ export function makeRoomCode(): string {
 }
 
 export function getFriendCode(): string {
-  const KEY = 'bloomgrow_friend_code';
-  let c = localStorage.getItem(KEY);
-  if (!c) {
-    c = shortCode(6);
-    localStorage.setItem(KEY, c);
-  }
-  return c;
+  return getOrCreateFriendCode();
 }
 
 export async function setPresence(name: string, status: 'lobby' | 'garden', roomCode: string | null) {
