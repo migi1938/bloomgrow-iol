@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { store } from '../game/store';
-import { ADMIN_LOCK_MINUTES, ADMIN_MAX_ATTEMPTS, SEEDS, PETS, RARITY_COLORS, type PetType } from '../game/config';
+import { ADMIN_LOCK_SECONDS, ADMIN_MAX_ATTEMPTS, SEEDS, PETS, RARITY_COLORS, type PetType } from '../game/config';
 import { sfx } from '../game/audio';
 import {
   listServers, pushServerEvent, addModerator, removeModerator, listModerators,
@@ -133,11 +133,11 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
       const fails = Number(sessionStorage.getItem('admin_fails') || 0) + 1;
       sessionStorage.setItem('admin_fails', String(fails));
       if (fails >= ADMIN_MAX_ATTEMPTS) {
-        const until = Date.now() + ADMIN_LOCK_MINUTES * 60 * 1000;
+        const until = Date.now() + ADMIN_LOCK_SECONDS * 1000;
         localStorage.setItem(LOCK_KEY, String(until));
         setLockedUntil(until);
         sessionStorage.removeItem('admin_fails');
-        setError(`Too many attempts. Locked for ${ADMIN_LOCK_MINUTES} minutes.`);
+        setError(`Too many attempts. Locked for ${ADMIN_LOCK_SECONDS} seconds.`);
       } else {
         setError(`Owner key not accepted. ${ADMIN_MAX_ATTEMPTS - fails} attempts left.`);
       }
