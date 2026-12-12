@@ -57,6 +57,7 @@ class Store {
   banned = false;
   kicked = false;
   leaderboard: { name: string; coins: number; gems: number; you?: boolean }[] = [];
+  leaderboardError = '';
 
   constructor() {
     const name = this.loadName();
@@ -226,13 +227,18 @@ class Store {
   refreshLeaderboard() {
     const current = { name: this.state.name, coins: this.state.coins, gems: this.state.gems, you: true };
     this.leaderboard = [current];
+    this.leaderboardError = '';
     this.notify();
     void import('./db').then(({ getTopPlayers }) => getTopPlayers()).then((players) => {
       const rows = players.filter((p) => p.name && p.name !== current.name).map((p) => ({ name: p.name, coins: p.coins, gems: p.gems }));
       const merged = [...rows, current].sort((a, b) => b.coins - a.coins);
       this.leaderboard = merged.map((p) => ({ ...p, you: p.name === current.name }));
+      this.leaderboardError = '';
       this.notify();
-    }).catch(() => {});
+    }).catch((error) => {
+      this.leaderboardError = error instanceof Error ? error.message : 'Could not load leaderboard.';
+      this.notify();
+    });
   }
 
   addCoins(n: number) {
