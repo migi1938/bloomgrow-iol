@@ -98,3 +98,13 @@ export async function saveGame(data: SaveData): Promise<boolean> {
     }, { onConflict: 'player_key' });
   return !error;
 }
+
+export async function getTopPlayers(): Promise<{ name: string; coins: number }[]> {
+  const { data, error } = await supabase
+    .from('player_saves')
+    .select('name, coins')
+    .order('coins', { ascending: false })
+    .limit(6);
+  if (error || !Array.isArray(data)) return [];
+  return data.map((row) => ({ name: String(row.name || ''), coins: Number(row.coins) || 0 }));
+}
