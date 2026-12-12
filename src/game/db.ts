@@ -15,6 +15,34 @@ export function getPlayerKey(): string {
   return k;
 }
 
+export function getOrCreateFriendCode(): string {
+  const KEY = 'bloomgrow_friend_code';
+  let code = localStorage.getItem(KEY);
+  if (!code) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    code = Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    localStorage.setItem(KEY, code);
+  }
+  return code;
+}
+
+export async function signInWithGoogle(): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.origin },
+  });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export async function getSignedInUser() {
+  const { data, error } = await supabase.auth.getUser();
+  return error ? null : data.user;
+}
+
+export function watchAuthChanges(callback: (user: Awaited<ReturnType<typeof getSignedInUser>>) => void) {
+  return supabase.auth.onAuthStateChange((_event, session) => callback(session?.user ?? null)).data.subscription;
+}
+
 export function getPlayerName(): string {
   return localStorage.getItem('bloomgrow_name') || '';
 }
