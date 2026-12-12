@@ -16,7 +16,7 @@ function shortCode(len = 5): string {
 }
 
 export function makeRoomCode(): string {
-  return shortCode(5);
+  return shortCode(6);
 }
 
 export function getFriendCode(): string {
