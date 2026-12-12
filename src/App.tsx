@@ -35,7 +35,8 @@ export default function App() {
   const eventCursor = useRef(new Date(0).toISOString());
 
   const handleJoinIntent = async (intent: JoinIntent) => {
-    const code = intent.mode === 'quick' ? 'AUTO' : intent.code;
+    // Quick Play gets its own generated room code instead of sending everyone into one shared AUTO room.
+    const code = intent.code.toUpperCase();
     let plotIndex: number;
     try {
       plotIndex = await claimGardenPlot(code, store.state.name);
