@@ -287,7 +287,7 @@ export async function listModerators(): Promise<string[]> {
 }
 
 
-export interface GardenPlotOwner { plot_index: number; player_key: string; player_name: string }
+export interface GardenPlotOwner { plot_index: number; player_key: string; player_name: string; expires_in_sec?: number }
 
 export async function claimGardenPlot(roomCode: string, playerName: string): Promise<number> {
   const { data, error } = await supabase.rpc('claim_garden_plot', {

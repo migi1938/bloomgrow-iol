@@ -3,7 +3,7 @@ export interface CosmeticDef {
   name: string;
   kind: 'hat' | 'trail' | 'can_skin';
   price: number;
-  currency: 'gems' | 'gems';
+  currency: 'gems';
   emoji: string;
   color?: number;
 }

@@ -562,7 +562,7 @@ function ShopTab() {
                   <div className="flex-1">
                     <div className="text-white text-sm font-bold">{c.name}</div>
                     <div className="text-xs font-bold">
-                      {owned ? <span className="text-green-400">Owned</span> : c.currency === 'coins' ? <span className="text-yellow-300">{c.price}$</span> : <span className="text-pink-300">{c.price} 💎</span>}
+                      {owned ? <span className="text-green-400">Owned</span> : <span className="text-pink-300">{c.price} 💎</span>}
                     </div>
                   </div>
                   <button

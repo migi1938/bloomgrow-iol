@@ -1144,31 +1144,74 @@ export class GameEngine {
     }
   }
 
-  setPlotOwners(owners: (string | null)[]) {
-    owners.forEach((name, i) => {
-      const old = this.plotOwnerSprites[i];
-      if (old) {
-        this.scene.remove(old);
-        old.material.dispose();
-        old.material.map?.dispose();
+  setPlotOwners(owners: (string | null)[], claimTimes?: (number | null)[]) {
+    this.plotOwnerClaims = owners.map((name, i) => ({
+      name,
+      expiresAt: claimTimes && claimTimes[i] ? claimTimes[i]! : null,
+    }));
+    for (let i = 0; i < owners.length && i < 4; i++) {
+      this.refreshPlotOwnerSprite(i);
+    }
+  }
+
+  private plotOwnerClaims: { name: string | null; expiresAt: number | null }[] = [
+    { name: null, expiresAt: null }, { name: null, expiresAt: null },
+    { name: null, expiresAt: null }, { name: null, expiresAt: null },
+  ];
+
+  private plotOwnerSpriteTimer = 0;
+
+  // Rebuild one yard sign with the current owner + countdown text.
+  private refreshPlotOwnerSprite(i: number) {
+    const old = this.plotOwnerSprites[i];
+    if (old) {
+      this.scene.remove(old);
+      old.material.dispose();
+      old.material.map?.dispose();
+    }
+    this.plotOwnerSprites[i] = null;
+    const claim = this.plotOwnerClaims[i] ?? { name: null, expiresAt: null };
+    const name = claim.name;
+    const isMine = !!name && name.toLowerCase() === store.state.name.toLowerCase();
+    let label: string;
+    if (isMine) {
+      label = 'YOUR PLOT';
+    } else if (name) {
+      const remain = claim.expiresAt ? Math.max(0, Math.ceil((claim.expiresAt - Date.now()) / 1000)) : null;
+      label = `OWNED BY ${name.toUpperCase().slice(0, 11)}${remain != null ? ` · ${remain}s` : ''}`;
+    } else {
+      label = 'AVAILABLE';
+    }
+    this.makeTextSprite(label, name ? '#ffffff' : '#c8f5c2', 18, '#24351f').then((sp) => {
+      if (this.disposed) {
+        sp.material.dispose();
+        sp.material.map?.dispose();
+        return;
       }
-      this.plotOwnerSprites[i] = null;
-      const isMine = !!name && name.toLowerCase() === store.state.name.toLowerCase();
-      const label = isMine ? 'YOUR PLOT' : name ? `OWNED BY ${name.toUpperCase().slice(0, 11)}` : 'AVAILABLE';
-      this.makeTextSprite(label, name ? '#ffffff' : '#c8f5c2', 18, '#24351f').then((sp) => {
-        if (this.disposed) {
-          sp.material.dispose();
-          sp.material.map?.dispose();
-          return;
-        }
-        const [cx, cz] = YARD_POS[i];
-        const signX = (cx < 0 ? 17 : -17) + (cx < 0 ? 2.4 : -2.4);
-        sp.position.set(cx + signX, 1.53, cz + 3.68);
-        sp.scale.set(2.7, 0.34, 1);
-        this.scene.add(sp);
-        this.plotOwnerSprites[i] = sp;
-      });
+      const [cx, cz] = YARD_POS[i];
+      const signX = (cx < 0 ? 17 : -17) + (cx < 0 ? 2.4 : -2.4);
+      sp.position.set(cx + signX, 1.53, cz + 3.68);
+      sp.scale.set(2.7, 0.34, 1);
+      this.scene.add(sp);
+      this.plotOwnerSprites[i] = sp;
     });
+  }
+
+  // Called each frame; re-renders countdown signs once per second so they tick live.
+  private updatePlotOwnerSprites(dt: number) {
+    this.plotOwnerSpriteTimer -= dt;
+    if (this.plotOwnerSpriteTimer > 0) return;
+    this.plotOwnerSpriteTimer = 1;
+    for (let i = 0; i < 4; i++) {
+      const claim = this.plotOwnerClaims[i];
+      if (!claim?.name || claim.name.toLowerCase() === store.state.name.toLowerCase()) continue;
+      if (claim.expiresAt == null) continue;
+      const remain = Math.ceil((claim.expiresAt - Date.now()) / 1000);
+      if (remain <= 0) {
+        this.plotOwnerClaims[i] = { name: null, expiresAt: null };
+      }
+      this.refreshPlotOwnerSprite(i);
+    }
   }
 
   getInteractTarget(): InteractTarget | null {
@@ -1625,6 +1668,7 @@ export class GameEngine {
     this.updateSplash(dt);
     this.updatePopups(dt);
     this.updatePets(dt);
+    this.updatePlotOwnerSprites(dt);
     this.updateWeather(dt);
     this.updateSprinklers(dt);
     const windTime = this.clock.elapsedTime;
