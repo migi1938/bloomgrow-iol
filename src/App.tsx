@@ -525,13 +525,13 @@ export default function App() {
     engineRef.current?.refreshCosmetics();
   }, [force]);
 
-  const teleport = (dest: 'seeds' | 'garden' | 'sell' | 'pets' | 'water') => {
+  const teleport = (dest: 'seeds' | 'garden' | 'sell' | 'pets' | 'gear') => {
     const eng = engineRef.current;
     if (!eng) return;
-    if (dest === 'seeds') eng.teleport(-20, 4);
-    else if (dest === 'sell') eng.teleport(-20, 16);
-    else if (dest === 'pets') eng.teleport(20, 4);
-    else if (dest === 'water') eng.teleport(20, 16);
+    if (dest === 'seeds') eng.teleport(-26, -41);
+    else if (dest === 'sell') eng.teleport(-15, -41);
+    else if (dest === 'pets') eng.teleport(15, -41);
+    else if (dest === 'gear') eng.teleport(26, -41);
     else eng.teleport(0, 6);
     sfx.click();
   };
