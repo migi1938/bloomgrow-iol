@@ -180,7 +180,7 @@ export function Lobby({ onJoin }: Props) {
       {tab === 'missions' && <SocialModal title="🎯 Missions & Gem Rewards" onClose={() => setTab(null)}><LobbyMissionsTab /></SocialModal>}
       {tab === 'settings' && <SocialModal title="⚙️ Settings" onClose={() => setTab(null)}><SettingsTab /></SocialModal>}
       {tab === 'servers' && (
-        <SocialModal title="🌐 6-Player Server Browser" onClose={() => setTab(null)}>
+        <SocialModal title="🌐 4-Player Server Browser" onClose={() => setTab(null)}>
           <div className="flex flex-col gap-2">
             {servers.length === 0 && <div className="text-white/50 italic text-sm text-center py-4">No public servers right now. Create one!</div>}
             {servers.map((srv) => (
@@ -188,11 +188,11 @@ export function Lobby({ onJoin }: Props) {
                 <span className="text-xl">🌾</span>
                 <div className="flex-1">
                   <div className="text-white font-bold text-sm">{srv.name}</div>
-                  <div className="text-white/50 text-xs font-mono">{srv.code} · {srv.player_count}/6 players</div>
+                  <div className="text-white/50 text-xs font-mono">{srv.code} · {srv.player_count}/4 players</div>
                 </div>
                 <button
                   onClick={() => startPlay('browser', srv.code)}
-                  disabled={srv.player_count >= 6}
+                  disabled={srv.player_count >= 4}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold ${srv.player_count >= 6 ? 'bg-white/10 text-white/40 cursor-not-allowed' : 'bg-green-500 hover:bg-green-400 text-white cursor-pointer'}`}
                 >
                   {srv.player_count >= 6 ? 'FULL' : 'JOIN'}
