@@ -34,7 +34,7 @@ export function EventBanner() {
 }
 
 interface TeleportProps {
-  onTeleport: (dest: 'seeds' | 'garden' | 'sell' | 'pets' | 'water') => void;
+  onTeleport: (dest: 'seeds' | 'garden' | 'sell' | 'pets' | 'gear') => void;
 }
 
 export function QuickTeleports({ onTeleport }: TeleportProps) {
@@ -45,7 +45,7 @@ export function QuickTeleports({ onTeleport }: TeleportProps) {
       <button onClick={() => onTeleport('garden')} className={`${btn}`} style={{ background: '#ec4899', borderColor: '#be185d' }}>GARDEN</button>
       <button onClick={() => onTeleport('sell')} className={`${btn}`} style={{ background: '#f97316', borderColor: '#c2410c' }}>SELL</button>
       <button onClick={() => onTeleport('pets')} className={`${btn}`} style={{ background: '#db2777', borderColor: '#9d174d' }}>PETS</button>
-      <button onClick={() => onTeleport('water')} className={`${btn}`} style={{ background: '#0891b2', borderColor: '#155e75' }}>WATER</button>
+      <button onClick={() => onTeleport('gear')} className={`${btn}`} style={{ background: '#0891b2', borderColor: '#155e75' }}>GEAR</button>
     </div>
   );
 }
