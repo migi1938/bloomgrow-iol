@@ -162,7 +162,7 @@ export function Lobby({ onJoin }: Props) {
           {googleError && <div className="text-red-300 text-xs font-semibold mt-1">{googleError}</div>}
 
           <div className="grid grid-cols-1 gap-2 mt-3">
-            <button onClick={() => startPlay('quick', 'AUTO')} className={`${btn} bg-gradient-to-b from-lime-400 via-green-500 to-emerald-600 border-green-900 text-2xl py-5 shadow-[0_8px_30px_rgba(34,197,94,0.35)]`}>
+            <button onClick={() => startPlay('quick', newRoomCode)} className={`${btn} bg-gradient-to-b from-lime-400 via-green-500 to-emerald-600 border-green-900 text-2xl py-5 shadow-[0_8px_30px_rgba(34,197,94,0.35)]`}>
               ▶ PLAY
               <span className="block text-xs font-bold text-green-50/90 mt-1 tracking-wider">JUMP INTO YOUR GARDEN</span>
             </button>
