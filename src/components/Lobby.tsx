@@ -52,7 +52,7 @@ export function Lobby({ onJoin }: Props) {
       const metadata = user.user_metadata ?? {};
       const accountName = String(metadata.full_name || metadata.name || metadata.user_name || '').trim();
       setGoogleAccount(String(user.email || accountName || 'Google account'));
-      if (accountName && /^Farmer\\d{4}$/.test(store.state.name)) {
+      if (accountName && /^Farmer\d{4}$/.test(store.state.name)) {
         const safeName = filterProfanity(accountName.slice(0, 14));
         store.state.name = safeName;
         setName(safeName);
