@@ -209,29 +209,6 @@ export function Lobby({ onJoin }: Props) {
             </button>
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
-            {([
-              ['friends', '👥', 'FRIENDS', 'Add friends & join them'],
-              ['clubs', '🏛️', 'CLUBS', 'Build a team together'],
-              ['shop', '🛍️', 'ITEM SHOP', 'Spend your earned gems'],
-              ['missions', '🎯', 'MISSIONS', 'Complete tasks for gems'],
-              ['servers', '🌐', 'SERVERS', 'Find a garden to join'],
-              ['leaderboard', '🏆', 'LEADERBOARD', 'Top coins & gems'],
-              ['settings', '⚙️', 'SETTINGS', 'Customize your game'],
-            ] as [SocialTab, string, string, string][]).map(([t, icon, label, hint]) => (
-              <button
-                key={t}
-                onClick={() => setTab(t)}
-                className="flex items-center gap-3 p-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-left cursor-pointer transition-all hover:scale-[1.02]"
-              >
-                <span className="text-2xl">{icon}</span>
-                <span className="min-w-0">
-                  <span className="block text-white font-extrabold text-xs tracking-wide">{label}</span>
-                  <span className="block text-white/55 text-[10px] mt-0.5">{hint}</span>
-                </span>
-              </button>
-            ))}
-          </div>
           <div className="mt-3 text-center text-white/50 text-xs font-semibold">
             Friend ID: <span className="text-yellow-300 font-mono">{getFriendCode()}</span>
             <button onClick={() => copy(getFriendCode(), 'fid')} className="ml-2 text-white/70 hover:text-white cursor-pointer text-[10px] underline">
