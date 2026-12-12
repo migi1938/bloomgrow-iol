@@ -130,7 +130,7 @@ export function Lobby({ onJoin }: Props) {
       </header>
 
       <div className="relative z-10 min-h-full flex flex-col items-start justify-between py-20 px-4 md:px-7">
-      <div className="absolute right-4 top-4 z-20 rounded-2xl border-2 border-white/50 bg-sky-800/75 px-4 py-2 text-right shadow-xl backdrop-blur-sm">
+      <div className="absolute right-4 top-20 z-20 rounded-2xl border-2 border-white/50 bg-sky-800/75 px-4 py-2 text-right shadow-xl backdrop-blur-sm">
         <div className="text-[10px] font-black uppercase tracking-widest text-sky-100">Your Farmer</div>
         <div className="text-base font-black text-white">{name || store.state.name}</div>
         <div className="text-[10px] font-bold text-yellow-200">{googleAccount ? 'GOOGLE ACCOUNT CONNECTED' : 'GUEST FARMER'}</div>
