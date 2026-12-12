@@ -1535,6 +1535,41 @@ export class GameEngine {
     this.camera.lookAt(this.playerPos.x, this.playerPos.y + 1.9, this.playerPos.z);
   }
 
+  private remotePlayers = new Map<string, { group: THREE.Group; target: THREE.Vector3; yaw: number; lastSeen: number }>();
+
+  updateRemotePlayer(key: string, name: string, x: number, y: number, z: number, yaw: number) {
+    if (!key || key === store.state.name || ![x, y, z, yaw].every(Number.isFinite)) return;
+    let remote = this.remotePlayers.get(key);
+    if (!remote) {
+      const group = this.player.clone(true);
+      group.position.set(x, y, z);
+      group.rotation.y = yaw + Math.PI;
+      // Give each visitor a visible name above their character.
+      const oldTag = group.children.find((child) => child instanceof THREE.Sprite && child.position.y > 3);
+      if (oldTag) group.remove(oldTag);
+      group.add(this.makeNametag(name.slice(0, 18)));
+      this.scene.add(group);
+      remote = { group, target: new THREE.Vector3(x, y, z), yaw, lastSeen: Date.now() };
+      this.remotePlayers.set(key, remote);
+    }
+    remote.target.set(x, y, z);
+    remote.yaw = yaw;
+    remote.lastSeen = Date.now();
+  }
+
+  private updateRemotePlayers() {
+    const now = Date.now();
+    for (const [key, remote] of this.remotePlayers) {
+      if (now - remote.lastSeen > 8000) {
+        this.scene.remove(remote.group);
+        this.remotePlayers.delete(key);
+        continue;
+      }
+      remote.group.position.lerp(remote.target, 0.32);
+      remote.group.rotation.y = remote.yaw + Math.PI;
+    }
+  }
+
   private updatePets(dt: number) {
     const now = Date.now();
     const yardIndex = Math.max(0, Math.min(3, store.state.ownedPlotIndex));
@@ -1745,6 +1780,7 @@ export class GameEngine {
     this.updateWorldLighting();
     this.applySettings();
     this.movePlayer(dt);
+    this.updateRemotePlayers();
     this.updateTrail(dt);
     this.updateTrailFade(dt);
     this.updateSplash(dt);
@@ -1777,6 +1813,8 @@ export class GameEngine {
 
   dispose() {
     this.disposed = true;
+    for (const remote of this.remotePlayers.values()) this.scene.remove(remote.group);
+    this.remotePlayers.clear();
     cancelAnimationFrame(this.raf);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
