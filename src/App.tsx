@@ -94,7 +94,7 @@ export default function App() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const room = params.get('room');
-    if (room && room.length === 5) {
+    if (room && room.length === 6) {
       localStorage.setItem('bloomgrow_invite_room', room.toUpperCase());
     }
   }, []);
