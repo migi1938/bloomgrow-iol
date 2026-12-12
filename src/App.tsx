@@ -137,6 +137,7 @@ export default function App() {
           const label = ev.payload.label as string;
           const dur = ev.payload.dur as number;
           engineRef.current?.setWeather(true, kind);
+          applyEventCropMutations(kind);
           const color = kind === 'acid' ? '#84cc16' : kind === 'rainbow' ? '#ec4899' : kind === 'storm' ? '#0ea5e9' : '#f97316';
           store.setBanner(`${label} ENDING IN`, color, dur);
           sfx.event();
@@ -349,6 +350,31 @@ export default function App() {
     // club chest: members contribute 1 gem per 5 harvests on average
     if (store.state.clubTag && Math.random() < 0.2) {
       void import('./game/social').then(({ contributeClubChest }) => contributeClubChest(store.state.clubTag!, 1));
+    }
+  };
+
+  const applyEventCropMutations = (kind: 'meteor' | 'storm' | 'admin' | 'acid' | 'rainbow') => {
+    const eventMutation: Record<typeof kind, MutationType> = {
+      meteor: 'Giant',
+      storm: 'Shocked',
+      admin: 'ChiChi',
+      acid: 'Golden',
+      rainbow: 'Rainbow',
+    };
+    const mutation = eventMutation[kind];
+    let changed = 0;
+    store.plots.forEach((crop, index) => {
+      if (!crop || crop.mutation || Math.random() > 0.35) return;
+      crop.mutation = mutation;
+      changed++;
+      const seed = SEED_BY_ID[crop.seedId];
+      if (seed) engineRef.current?.updateCropVisual(index, crop);
+    });
+    if (changed > 0) {
+      store.savePlots();
+      store.setBanner(`🌟 EVENT BONUS! ${changed} CROP${changed === 1 ? '' : 'S'} GOT THE ${mutation.toUpperCase()} MUTATION!`, mutation === 'ChiChi' ? '#ff4fd8' : '#fbbf24', 5);
+    } else {
+      store.setBanner('EVENT STARTED! PLANT CROPS NOW FOR EVENT MUTATION CHANCES!', '#fbbf24', 4);
     }
   };
 
@@ -950,6 +976,7 @@ export default function App() {
       const eng = engineRef.current;
       eng?.setWeather(!!label, kind);
       if (label) {
+        applyEventCropMutations(kind);
         const color = kind === 'acid' ? '#84cc16' : kind === 'rainbow' ? '#ec4899' : kind === 'storm' ? '#0ea5e9' : kind === 'admin' ? '#a855f7' : '#f97316';
         store.setBanner(`${label} ENDING IN`, color, durSec);
         sfx.event();
