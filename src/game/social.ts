@@ -241,6 +241,7 @@ async function callAdminFunction(secret: string, body: Record<string, unknown>):
       headers: {
         'Content-Type': 'application/json',
         apikey: anonKey,
+        Authorization: `Bearer ${anonKey}`,
         'x-bloomgrow-admin-key': secret,
       },
       body: JSON.stringify(body),
