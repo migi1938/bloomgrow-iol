@@ -56,7 +56,7 @@ class Store {
   chatListeners = new Set<Listener>();
   banned = false;
   kicked = false;
-  leaderboard: { name: string; coins: number; you?: boolean }[] = [];
+  leaderboard: { name: string; coins: number; gems: number; you?: boolean }[] = [];
 
   constructor() {
     const name = this.loadName();
@@ -92,7 +92,7 @@ class Store {
       room: ROOM_CODE,
       inLobby: true,
     };
-    this.leaderboard = [{ name, coins: 20, you: true }];
+    this.leaderboard = [{ name, coins: 20, gems: 0, you: true }];
     try {
       const savedPlots = localStorage.getItem('bloomgrow_plots');
       if (savedPlots) {
@@ -224,11 +224,11 @@ class Store {
   }
 
   refreshLeaderboard() {
-    const current = { name: this.state.name, coins: this.state.coins, you: true };
+    const current = { name: this.state.name, coins: this.state.coins, gems: this.state.gems, you: true };
     this.leaderboard = [current];
     this.notify();
     void import('./db').then(({ getTopPlayers }) => getTopPlayers()).then((players) => {
-      const rows = players.filter((p) => p.name && p.name !== current.name).map((p) => ({ name: p.name, coins: p.coins }));
+      const rows = players.filter((p) => p.name && p.name !== current.name).map((p) => ({ name: p.name, coins: p.coins, gems: p.gems }));
       const merged = [...rows, current].sort((a, b) => b.coins - a.coins).slice(0, 6);
       this.leaderboard = merged.map((p) => ({ ...p, you: p.name === current.name }));
       this.notify();
