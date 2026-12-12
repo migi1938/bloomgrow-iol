@@ -116,7 +116,6 @@ export const ROOM_CODE = 'RC4GT0';
 export const ADMIN_LOCK_SECONDS = 10;
 export const ADMIN_MAX_ATTEMPTS = 3;
 
-export const BOT_NAMES = ['VoxelKid', 'FarmKing_77', 'PetalPanda', 'Sprout_99', 'MrGrowALot'];
 
 const PROFANITY = [
   'fuck', 'shit', 'bitch', 'asshole', 'bastard', 'dick', 'cunt', 'damn hell', 'crap', 'whore', 'slut',
