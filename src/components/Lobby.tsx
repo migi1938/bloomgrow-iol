@@ -198,11 +198,11 @@ export function Lobby({ onJoin }: Props) {
             <div className="flex gap-2">
               <input
                 value={joinCode}
-                onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 5))}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 6))}
                 placeholder="ROOM CODE"
                 className="flex-1 px-3 py-2.5 rounded-xl bg-black/50 border-2 border-white/20 text-white font-mono font-bold text-center tracking-widest outline-none focus:border-pink-400"
               />
-              <button onClick={() => joinCode.length === 5 && startPlay('join', joinCode)} className={`${btn} bg-pink-500 border-pink-700 !w-auto px-5 text-sm`}>
+              <button onClick={() => joinCode.length === 6 && startPlay('join', joinCode)} className={`${btn} bg-pink-500 border-pink-700 !w-auto px-5 text-sm`}>
                 Join
               </button>
             </div>
