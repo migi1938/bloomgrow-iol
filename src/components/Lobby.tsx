@@ -57,7 +57,6 @@ export function Lobby({ onJoin }: Props) {
         store.state.name = safeName;
         setName(safeName);
         localStorage.setItem('bloomgrow_name', safeName);
-        void store.persist();
       }
     };
     void getSignedInUser().then(applyAccount);
