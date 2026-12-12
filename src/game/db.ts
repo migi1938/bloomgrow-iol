@@ -70,6 +70,7 @@ export interface SaveData {
   club_tag: string | null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   settings: any;
+  plots: ({ seedId: string; plantedAt: number; growSec: number; watered: boolean; mutation: string | null; ready: boolean } | null)[];
 }
 
 export async function loadSave(): Promise<SaveData | null> {
@@ -98,6 +99,7 @@ export async function loadSave(): Promise<SaveData | null> {
     owned_cosmetics: data.owned_cosmetics ?? [],
     club_tag: data.club_tag ?? null,
     settings: data.settings ?? {},
+    plots: Array.isArray(data.plots) ? data.plots : [],
   };
 }
 
@@ -123,6 +125,8 @@ export async function saveGame(data: SaveData): Promise<boolean> {
       can_skin: data.can_skin,
       owned_cosmetics: data.owned_cosmetics,
       club_tag: data.club_tag,
+      settings: data.settings ?? {},
+      plots: data.plots ?? [],
       updated_at: new Date().toISOString(),
     }, { onConflict: 'player_key' });
   return !error;
