@@ -13,6 +13,7 @@ import {
   createClub, joinClub, leaveClub, getMyClub, getClubMembers, getClubChat, sendClubChat, claimClubChest,
 } from '../game/social';
 import { sfx } from '../game/audio';
+import { getSignedInUser, signInWithGoogle, watchAuthChanges } from '../game/db';
 
 export interface JoinIntent {
   mode: 'quick' | 'create' | 'join' | 'friend' | 'browser';
@@ -37,8 +38,38 @@ export function Lobby({ onJoin }: Props) {
   const [copied, setCopied] = useState('');
   const [servers, setServers] = useState<ServerRow[]>([]);
   const [nameError, setNameError] = useState('');
+  const [googleAccount, setGoogleAccount] = useState('');
+  const [googleError, setGoogleError] = useState('');
 
   useEffect(() => store.subscribe(() => force((n) => n + 1)), []);
+
+  useEffect(() => {
+    const applyAccount = (user: Awaited<ReturnType<typeof getSignedInUser>>) => {
+      if (!user) {
+        setGoogleAccount('');
+        return;
+      }
+      const metadata = user.user_metadata ?? {};
+      const accountName = String(metadata.full_name || metadata.name || metadata.user_name || '').trim();
+      setGoogleAccount(String(user.email || accountName || 'Google account'));
+      if (accountName && /^Farmer\\d{4}$/.test(store.state.name)) {
+        const safeName = filterProfanity(accountName.slice(0, 14));
+        store.state.name = safeName;
+        setName(safeName);
+        localStorage.setItem('bloomgrow_name', safeName);
+        void store.persist();
+      }
+    };
+    void getSignedInUser().then(applyAccount);
+    const subscription = watchAuthChanges(applyAccount);
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleGoogleSignIn = async () => {
+    setGoogleError('');
+    const result = await signInWithGoogle();
+    if (!result.ok) setGoogleError(result.error || 'Google sign-in could not start.');
+  };
 
   useEffect(() => {
     const update = async () => {
@@ -92,6 +123,10 @@ export function Lobby({ onJoin }: Props) {
             className="w-full mt-1 px-3 py-2.5 rounded-xl bg-black/50 border-2 border-white/20 text-white font-bold text-center outline-none focus:border-green-400"
           />
           {nameError && <div className="text-red-400 text-xs font-bold mt-1">{nameError}</div>}
+          <button onClick={() => void handleGoogleSignIn()} className="w-full mt-2 py-2 rounded-lg bg-white text-slate-800 font-extrabold text-sm hover:bg-slate-100 cursor-pointer">
+            {googleAccount ? `✓ Signed in: ${googleAccount}` : 'Continue with Google'}
+          </button>
+          {googleError && <div className="text-red-300 text-xs font-semibold mt-1">{googleError}</div>}
 
           <div className="flex flex-col gap-2.5 mt-4">
             <button onClick={() => startPlay('quick', 'AUTO')} className={`${btn} bg-gradient-to-b from-lime-400 via-green-500 to-emerald-600 border-emerald-800 text-2xl py-5 shadow-[0_8px_30px_rgba(34,197,94,0.35)]`}>
