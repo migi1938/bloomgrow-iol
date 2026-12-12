@@ -13,7 +13,7 @@ import { ShopModal, type ShopView } from './components/ShopModals';
 import { AdminPanel, WatchAdModal, MissionsPanel, PauseMenu, type AdminActions } from './components/AdminPanel';
 import { InGameSettings } from './components/InGameSettings';
 import { Lobby, type JoinIntent } from './components/Lobby';
-import { setPresence, pollServerEvents, upsertServer, getServer, getMaintenance, claimGardenPlot, touchGardenPlot, releaseGardenPlot, getGardenPlotOwners } from './game/social';
+import { setPresence, pollServerEvents, upsertServer, getServer, getMaintenance, claimGardenPlot, touchGardenPlot, releaseGardenPlot, getGardenPlotOwners, pushServerEvent } from './game/social';
 import { getPlayerKey } from './game/db';
 
 type Modal = ShopView | { kind: 'missions' } | { kind: 'pause' } | { kind: 'watchad' } | { kind: 'settings' } | null;
@@ -107,6 +107,17 @@ export default function App() {
       } else {
         void setPresence(store.state.name, 'garden', store.state.room);
         void touchGardenPlot(store.state.room);
+        void getGardenPlotOwners(store.state.room).then((rows) => {
+          const owners: (string | null)[] = [null, null, null, null];
+          const claimTimes: (number | null)[] = [null, null, null, null];
+          for (const row of rows) {
+            owners[row.plot_index] = row.player_name;
+            claimTimes[row.plot_index] = row.expires_in_sec != null
+              ? Date.now() + row.expires_in_sec * 1000
+              : null;
+          }
+          engineRef.current?.setPlotOwners(owners, claimTimes);
+        });
         void upsertServer(store.state.room, `Server ${store.state.room}`, true, 1, getPlayerKey()).catch(() => {});
       }
       const events = await pollServerEvents(eventCursor.current);
@@ -182,8 +193,14 @@ export default function App() {
     void getGardenPlotOwners(store.state.room).then((rows) => {
       if (engineRef.current === eng) {
         const owners: (string | null)[] = [null, null, null, null];
-        for (const row of rows) owners[row.plot_index] = row.player_name;
-        eng.setPlotOwners(owners);
+        const claimTimes: (number | null)[] = [null, null, null, null];
+        for (const row of rows) {
+          owners[row.plot_index] = row.player_name;
+          claimTimes[row.plot_index] = row.expires_in_sec != null
+            ? Date.now() + row.expires_in_sec * 1000
+            : null;
+        }
+        eng.setPlotOwners(owners, claimTimes);
       }
     });
     for (let i = 0; i < store.plots.length; i++) {
@@ -604,7 +621,7 @@ export default function App() {
         store.setBanner('LIMITED CHI CHI FRUIT GRANTED!', '#f472b6', 5);
         store.scheduleSave();
       } else {
-        await pushServerEvent('grant_chichi', { name: playerName }, scopeRoom());
+        await pushServerEvent('grant_chichi', { name: playerName }, null);
       }
       store.pushChat('ADMIN', `Limited Chi Chi Fruit gifted to ${playerName}!`, true);
     },
