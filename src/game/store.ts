@@ -1,4 +1,4 @@
-import { SEED_BY_ID, SEEDS, PETS, MISSIONS, type MissionDef, type PetType, type Rarity, type SeedDef, type MutationType, BOT_NAMES, ROOM_CODE, filterProfanity } from './config';
+import { SEED_BY_ID, SEEDS, PETS, MISSIONS, type MissionDef, type PetType, type Rarity, type SeedDef, type MutationType, ROOM_CODE, filterProfanity } from './config';
 import { loadSettings, saveSettings, DEFAULT_SETTINGS, type GameSettings } from './cosmetics';
 
 export interface PlotCrop {
@@ -92,10 +92,7 @@ class Store {
       room: ROOM_CODE,
       inLobby: true,
     };
-    this.leaderboard = [
-      { name, coins: 20, you: true },
-      ...BOT_NAMES.map((n) => ({ name: n, coins: Math.floor(Math.random() * 900) + 50 })),
-    ];
+    this.leaderboard = [{ name, coins: 20, you: true }];
     try {
       const savedPlots = localStorage.getItem('bloomgrow_plots');
       if (savedPlots) {
@@ -227,14 +224,15 @@ class Store {
   }
 
   refreshLeaderboard() {
-    this.leaderboard = [
-      { name: this.state.name, coins: this.state.coins, you: true },
-      ...BOT_NAMES.filter((n) => n !== this.state.name).map((n) => ({
-        name: n,
-        coins: Math.max(20, Math.floor((this.state.coins || 20) * (0.3 + Math.random() * 1.4))),
-      })),
-    ].sort((a, b) => b.coins - a.coins).slice(0, 6);
+    const current = { name: this.state.name, coins: this.state.coins, you: true };
+    this.leaderboard = [current];
     this.notify();
+    void import('./db').then(({ getTopPlayers }) => getTopPlayers()).then((players) => {
+      const rows = players.filter((p) => p.name && p.name !== current.name).map((p) => ({ name: p.name, coins: p.coins }));
+      const merged = [...rows, current].sort((a, b) => b.coins - a.coins).slice(0, 6);
+      this.leaderboard = merged.map((p) => ({ ...p, you: p.name === current.name }));
+      this.notify();
+    }).catch(() => {});
   }
 
   addCoins(n: number) {
