@@ -129,6 +129,7 @@ export class GameEngine {
   plotMeshes: (THREE.Mesh | null)[] = [];
   cropVisuals: (THREE.Group | null)[] = [];
   petGroups: THREE.Group[] = [];
+  private petMutationCheckAt = Date.now() + 15000;
   eggReadyAt = 0;
   weatherActive = false;
   weatherGroup: THREE.Group | null = null;
@@ -1026,7 +1027,9 @@ export class GameEngine {
   }
 
   spawnPet(type: PetType) {
-    if (this.petGroups.some((p) => p.userData.petType === type)) return;
+    const existing = this.petGroups.find((p) => p.userData.petType === type);
+    if (existing?.userData.homePlotIndex === store.state.ownedPlotIndex) return;
+    if (existing) this.removePet(type);
     const def = PETS[type];
     const grp = new THREE.Group();
     const mat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: def.bodyColor });
@@ -1071,7 +1074,8 @@ export class GameEngine {
     const [yardX, yardZ] = YARD_POS[yardIndex];
     const petIndex = this.petGroups.length;
     const petSide = yardX < 0 ? 1 : -1;
-    const home = new THREE.Vector3(yardX + petSide * 13.2, 1.15, yardZ + ((petIndex % 3) - 1) * 3.2);
+    const home = new THREE.Vector3(yardX + petSide * 12.5, 1.15, yardZ + ((petIndex % 3) - 1) * 3.2);
+    grp.userData.homePlotIndex = yardIndex;
     grp.userData.homeX = home.x;
     grp.userData.homeY = home.y;
     grp.userData.homeZ = home.z;
@@ -1104,8 +1108,8 @@ export class GameEngine {
 
   plantCrop(plotIndex: number, seed: SeedDef) {
     const grp = new THREE.Group();
-    // Larger overall scale makes planted fruit trees stand out clearly in each garden.
-    grp.scale.setScalar(1.42);
+    // Oversized fruit trees make each planted crop easy to see across the garden.
+    grp.scale.setScalar(1.85);
 
     // A proper fruit tree: tapered wooden trunk, layered leafy crown, and
     // several round fruits that appear as the tree reaches maturity.
@@ -1189,7 +1193,8 @@ export class GameEngine {
         else if (crop.mutation === 'Rainbow') {
           const hue = (Date.now() / 10) % 360 / 360;
           material.color.setHSL(hue, 0.9, 0.6);
-        } else material.color.setHex(SEED_BY_ID[crop.seedId]?.color ?? 0xef4444);
+        } else if (crop.mutation === 'ChiChi') material.color.setHex(0xff4fd8);
+        else material.color.setHex(SEED_BY_ID[crop.seedId]?.color ?? 0xef4444);
       }
     }
   }
@@ -1532,12 +1537,36 @@ export class GameEngine {
 
   private updatePets(dt: number) {
     const now = Date.now();
+    const yardIndex = Math.max(0, Math.min(3, store.state.ownedPlotIndex));
+    const [yardX, yardZ] = YARD_POS[yardIndex];
     for (const pet of this.petGroups) {
-      // A gentle idle bounce keeps each pet lively while it stays in the garden.
+      // Pets are anchored inside the currently owned garden and never follow the player away.
+      if (pet.userData.homePlotIndex !== yardIndex) {
+        const petIndex = this.petGroups.indexOf(pet);
+        const petSide = yardX < 0 ? 1 : -1;
+        pet.userData.homePlotIndex = yardIndex;
+        pet.userData.homeX = yardX + petSide * 12.5;
+        pet.userData.homeY = 1.15;
+        pet.userData.homeZ = yardZ + ((petIndex % 3) - 1) * 3.2;
+      }
       pet.position.x = pet.userData.homeX ?? pet.position.x;
       pet.position.z = pet.userData.homeZ ?? pet.position.z;
       pet.position.y = (pet.userData.homeY ?? 1.15) + Math.sin(now / 420 + this.petGroups.indexOf(pet)) * 0.09;
       pet.rotation.y = Math.sin(now / 1800 + this.petGroups.indexOf(pet)) * 0.18;
+    }
+    // Each garden pet has a small chance to bless one crop with the limited Chi Chi mutation.
+    if (this.petGroups.length > 0 && now >= this.petMutationCheckAt) {
+      this.petMutationCheckAt = now + 15000;
+      const candidates = store.plots.map((crop, index) => ({ crop, index })).filter(({ crop }) => crop && !crop.mutation);
+      const chance = Math.min(0.18, this.petGroups.length * 0.02);
+      if (candidates.length > 0 && Math.random() < chance) {
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        if (chosen.crop) {
+          chosen.crop.mutation = 'ChiChi';
+          store.savePlots();
+          store.setBanner('✨ A GARDEN PET GAVE YOUR CROP THE LIMITED CHI CHI MUTATION! SELL IT FOR 100,000 COINS!', '#ff4fd8', 5);
+        }
+      }
     }
   }
 
