@@ -1,5 +1,5 @@
 export type Rarity = 'Common' | 'Uncommon' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic';
-export type MutationType = 'Golden' | 'Giant' | 'Rainbow' | 'Shocked';
+export type MutationType = 'Golden' | 'Giant' | 'Rainbow' | 'Shocked' | 'ChiChi';
 export type PetType = 'Bee' | 'Fox' | 'Dragonfly' | 'Turtle' | 'Owl' | 'Unicorn';
 export type EggType = 'Common' | 'Uncommon' | 'Rare' | 'Epic' | 'Legendary' | 'Mythic';
 export const EGG_TYPES: { type: EggType; price: number; emoji: string; color: string; chances: string; pets: PetType[]; weights: number[] }[] = [
@@ -39,19 +39,19 @@ export const SEEDS: SeedDef[] = [
   { id: 'carrot', name: 'Carrot', rarity: 'Common', price: 10, currency: 'coins', growSec: 20, sellValue: 22, color: 0xf97316, leafColor: 0x4ade80, emoji: '🥕' },
   { id: 'radish', name: 'Radish', rarity: 'Common', price: 18, currency: 'coins', growSec: 25, sellValue: 38, color: 0xfb7185, leafColor: 0x22c55e, emoji: '🌰' },
   { id: 'potato', name: 'Potato', rarity: 'Common', price: 28, currency: 'coins', growSec: 32, sellValue: 60, color: 0xd2b48c, leafColor: 0x4d7c0f, emoji: '🥔' },
-  { id: 'strawberry', name: 'Strawberry', rarity: 'Uncommon', price: 45, currency: 'coins', growSec: 30, sellValue: 80, color: 0xef4444, leafColor: 0x22c55e, emoji: '🍓' },
-  { id: 'blueberry', name: 'Blueberry', rarity: 'Uncommon', price: 80, currency: 'coins', growSec: 45, sellValue: 150, color: 0x3b82f6, leafColor: 0x16a34a, emoji: '🫐' },
-  { id: 'tomato', name: 'Tomato', rarity: 'Uncommon', price: 120, currency: 'coins', growSec: 50, sellValue: 230, color: 0xdc2626, leafColor: 0x15803d, emoji: '🍅' },
-  { id: 'corn', name: 'Corn', rarity: 'Rare', price: 220, currency: 'coins', growSec: 70, sellValue: 430, color: 0xfacc15, leafColor: 0x65a30d, emoji: '🌽' },
-  { id: 'pumpkin', name: 'Pumpkin', rarity: 'Rare', price: 480, currency: 'coins', growSec: 100, sellValue: 980, color: 0xf97316, leafColor: 0x4d7c0f, emoji: '🎃' },
-  { id: 'watermelon', name: 'Watermelon', rarity: 'Rare', price: 700, currency: 'coins', growSec: 120, sellValue: 1450, color: 0x33a852, leafColor: 0x14532d, emoji: '🍉' },
-  { id: 'goldenpineapple', name: 'Golden Pineapple', rarity: 'Epic', price: 900, currency: 'coins', growSec: 150, sellValue: 1900, color: 0xfbbf24, leafColor: 0x65a30d, emoji: '🍍' },
-  { id: 'dragonfruit', name: 'Dragonfruit', rarity: 'Epic', price: 60, currency: 'coins', growSec: 160, sellValue: 2400, color: 0xec4899, leafColor: 0x059669, emoji: '🐉' },
-  { id: 'starfruit', name: 'Starfruit', rarity: 'Legendary', price: 120, currency: 'coins', growSec: 200, sellValue: 4200, color: 0xfacc15, leafColor: 0x34d399, emoji: '⭐' },
-  { id: 'crystalberry', name: 'Crystal Berry', rarity: 'Legendary', price: 180, currency: 'coins', growSec: 240, sellValue: 6800, color: 0x7dd3fc, leafColor: 0x0ea5e9, emoji: '🫧' },
-  { id: 'voidblossom', name: 'Void Blossom', rarity: 'Mythic', price: 300, currency: 'coins', growSec: 280, sellValue: 10500, color: 0x4c1d95, leafColor: 0x7c3aed, emoji: '🌑' },
-  { id: 'cosmiclotus', name: 'Cosmic Lotus', rarity: 'Mythic', price: 500, currency: 'coins', growSec: 320, sellValue: 16000, color: 0xf0abfc, leafColor: 0xc084fc, emoji: '🪷' },
-  { id: 'chichifruit', name: 'Limited Chi Chi Fruit', rarity: 'Mythic', price: 0, currency: 'coins', growSec: 360, sellValue: 25000, color: 0xf472b6, leafColor: 0x7c3aed, emoji: '🍈' },
+  { id: 'strawberry', name: 'Strawberry', rarity: 'Uncommon', price: 55, currency: 'coins', growSec: 30, sellValue: 100, color: 0xef4444, leafColor: 0x22c55e, emoji: '🍓' },
+  { id: 'blueberry', name: 'Blueberry', rarity: 'Uncommon', price: 140, currency: 'coins', growSec: 45, sellValue: 260, color: 0x3b82f6, leafColor: 0x16a34a, emoji: '🫐' },
+  { id: 'tomato', name: 'Tomato', rarity: 'Uncommon', price: 250, currency: 'coins', growSec: 50, sellValue: 480, color: 0xdc2626, leafColor: 0x15803d, emoji: '🍅' },
+  { id: 'corn', name: 'Corn', rarity: 'Rare', price: 500, currency: 'coins', growSec: 70, sellValue: 1000, color: 0xfacc15, leafColor: 0x65a30d, emoji: '🌽' },
+  { id: 'pumpkin', name: 'Pumpkin', rarity: 'Rare', price: 1000, currency: 'coins', growSec: 100, sellValue: 2200, color: 0xf97316, leafColor: 0x4d7c0f, emoji: '🎃' },
+  { id: 'watermelon', name: 'Watermelon', rarity: 'Rare', price: 1600, currency: 'coins', growSec: 120, sellValue: 3500, color: 0x33a852, leafColor: 0x14532d, emoji: '🍉' },
+  { id: 'goldenpineapple', name: 'Golden Pineapple', rarity: 'Epic', price: 2800, currency: 'coins', growSec: 150, sellValue: 6000, color: 0xfbbf24, leafColor: 0x65a30d, emoji: '🍍' },
+  { id: 'dragonfruit', name: 'Dragonfruit', rarity: 'Epic', price: 1400, currency: 'coins', growSec: 160, sellValue: 3500, color: 0xec4899, leafColor: 0x059669, emoji: '🐉' },
+  { id: 'starfruit', name: 'Starfruit', rarity: 'Legendary', price: 3000, currency: 'coins', growSec: 200, sellValue: 7500, color: 0xfacc15, leafColor: 0x34d399, emoji: '⭐' },
+  { id: 'crystalberry', name: 'Crystal Berry', rarity: 'Legendary', price: 5500, currency: 'coins', growSec: 240, sellValue: 14000, color: 0x7dd3fc, leafColor: 0x0ea5e9, emoji: '🫧' },
+  { id: 'voidblossom', name: 'Void Blossom', rarity: 'Mythic', price: 10000, currency: 'coins', growSec: 280, sellValue: 28000, color: 0x4c1d95, leafColor: 0x7c3aed, emoji: '🌑' },
+  { id: 'cosmiclotus', name: 'Cosmic Lotus', rarity: 'Mythic', price: 18000, currency: 'coins', growSec: 320, sellValue: 45000, color: 0xf0abfc, leafColor: 0xc084fc, emoji: '🪷' },
+  { id: 'chichifruit', name: 'Limited Chi Chi Fruit', rarity: 'Mythic', price: 0, currency: 'coins', growSec: 360, sellValue: 100000, color: 0xf472b6, leafColor: 0x7c3aed, emoji: '🍈' },
 ];
 
 export const SEED_BY_ID: Record<string, SeedDef> = Object.fromEntries(SEEDS.map((s) => [s.id, s]));
@@ -61,6 +61,7 @@ export const MUTATION_MULT: Record<MutationType, number> = {
   Giant: 4,
   Rainbow: 20,
   Shocked: 8,
+  ChiChi: 1,
 };
 
 export const MUTATION_COLORS: Record<MutationType, number> = {
@@ -68,6 +69,7 @@ export const MUTATION_COLORS: Record<MutationType, number> = {
   Giant: 0x86efac,
   Rainbow: 0xffffff,
   Shocked: 0x67e8f9,
+  ChiChi: 0xff4fd8,
 };
 
 export interface PetDef {
