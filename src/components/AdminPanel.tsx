@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { store } from '../game/store';
-import { ADMIN_PASSWORD, ADMIN_LOCK_MINUTES, ADMIN_MAX_ATTEMPTS, SEEDS, PETS, RARITY_COLORS, type PetType } from '../game/config';
+import { ADMIN_LOCK_MINUTES, ADMIN_MAX_ATTEMPTS, SEEDS, PETS, RARITY_COLORS, type PetType } from '../game/config';
 import { sfx } from '../game/audio';
 import {
   listServers, pushServerEvent, addModerator, removeModerator, listModerators,
   setMaintenance, setShutdown, getShutdown,
-  type ServerRow,
+  type ServerRow, verifyAdminSecret,
 } from '../game/social';
 
 export interface AdminActions {
@@ -120,12 +120,14 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
     addLog('Event timer finished · weather cleared');
   }, [now, abuseEndsAt, activeEventScope]);
 
-  const tryUnlock = () => {
+  const tryUnlock = async () => {
     if (lockedUntil && lockedUntil > now) return;
-    if (pw === ADMIN_PASSWORD) {
+    const accepted = await verifyAdminSecret(pw);
+    if (accepted) {
       setAuthed(true);
       setError('');
       localStorage.removeItem(LOCK_KEY);
+      sessionStorage.removeItem('admin_fails');
       sfx.reward();
     } else {
       const fails = Number(sessionStorage.getItem('admin_fails') || 0) + 1;
@@ -137,7 +139,7 @@ export function AdminPanel({ actions, onClose, initialTab = 'main' }: { actions:
         sessionStorage.removeItem('admin_fails');
         setError(`Too many attempts. Locked for ${ADMIN_LOCK_MINUTES} minutes.`);
       } else {
-        setError(`Wrong password. ${ADMIN_MAX_ATTEMPTS - fails} attempts left.`);
+        setError(`Owner key not accepted. ${ADMIN_MAX_ATTEMPTS - fails} attempts left.`);
       }
       sfx.error();
     }
