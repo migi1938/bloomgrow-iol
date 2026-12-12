@@ -107,6 +107,7 @@ export async function saveGame(data: SaveData): Promise<boolean> {
     .upsert({
       player_key: getPlayerKey(),
       name: data.name,
+      friend_code: getOrCreateFriendCode(),
       coins: data.coins,
       gems: data.gems,
       inventory: data.inventory,
