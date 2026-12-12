@@ -1538,7 +1538,7 @@ export class GameEngine {
   private remotePlayers = new Map<string, { group: THREE.Group; target: THREE.Vector3; yaw: number; lastSeen: number }>();
 
   updateRemotePlayer(key: string, name: string, x: number, y: number, z: number, yaw: number) {
-    if (!key || key === store.state.name || ![x, y, z, yaw].every(Number.isFinite)) return;
+    if (!key || ![x, y, z, yaw].every(Number.isFinite)) return;
     let remote = this.remotePlayers.get(key);
     if (!remote) {
       const group = this.player.clone(true);
