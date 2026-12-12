@@ -103,7 +103,7 @@ export function Lobby({ onJoin }: Props) {
       <LobbyCharacter />
 
       <div className="relative z-10 min-h-full flex flex-col items-center justify-center py-10 px-4">
-        <div className="text-center mb-6">
+        <div className="text-center mb-6 rounded-3xl border border-emerald-200/30 bg-emerald-950/35 backdrop-blur-sm px-8 py-5 shadow-2xl">
           <h1 className="text-5xl md:text-6xl font-black text-white tracking-tight" style={{ textShadow: '0 4px 0 #166534, 0 0 40px rgba(74,222,128,0.5)' }}>
             🌱 BloomGrow.io
           </h1>
@@ -127,8 +127,8 @@ export function Lobby({ onJoin }: Props) {
           </button>
           {googleError && <div className="text-red-300 text-xs font-semibold mt-1">{googleError}</div>}
 
-          <div className="flex flex-col gap-2.5 mt-4">
-            <button onClick={() => startPlay('quick', 'AUTO')} className={`${btn} bg-gradient-to-b from-lime-400 via-green-500 to-emerald-600 border-emerald-800 text-2xl py-5 shadow-[0_8px_30px_rgba(34,197,94,0.35)]`}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+            <button onClick={() => startPlay('quick', 'AUTO')} className={`${btn} md:row-span-2 bg-gradient-to-b from-lime-400 via-green-500 to-emerald-600 border-emerald-800 text-2xl py-8 shadow-[0_8px_30px_rgba(34,197,94,0.35)]`}>
               ▶ PLAY
               <span className="block text-xs font-bold text-green-50/90 mt-1 tracking-wider">JUMP INTO YOUR GARDEN</span>
             </button>
