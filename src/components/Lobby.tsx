@@ -103,6 +103,11 @@ export function Lobby({ onJoin }: Props) {
       <LobbyCharacter />
 
       <div className="relative z-10 min-h-full flex flex-col items-start justify-between py-5 px-4 md:px-7">
+      <div className="absolute right-4 top-4 z-20 rounded-2xl border-2 border-white/50 bg-sky-800/75 px-4 py-2 text-right shadow-xl backdrop-blur-sm">
+        <div className="text-[10px] font-black uppercase tracking-widest text-sky-100">Your Farmer</div>
+        <div className="text-base font-black text-white">{name || store.state.name}</div>
+        <div className="text-[10px] font-bold text-yellow-200">{googleAccount ? 'GOOGLE ACCOUNT CONNECTED' : 'GUEST FARMER'}</div>
+      </div>
         <div className="text-left mb-4 rounded-2xl border-2 border-white/60 bg-sky-700/55 backdrop-blur-sm px-5 py-3 shadow-xl">
           <h1 className="text-5xl md:text-6xl font-black text-white tracking-tight" style={{ textShadow: '0 4px 0 #166534, 0 0 40px rgba(74,222,128,0.5)' }}>
             🌱 BloomGrow.io
@@ -229,9 +234,9 @@ export function Lobby({ onJoin }: Props) {
                 <button
                   onClick={() => startPlay('browser', srv.code)}
                   disabled={srv.player_count >= 4}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-bold ${srv.player_count >= 6 ? 'bg-white/10 text-white/40 cursor-not-allowed' : 'bg-green-500 hover:bg-green-400 text-white cursor-pointer'}`}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold ${srv.player_count >= 4 ? 'bg-white/10 text-white/40 cursor-not-allowed' : 'bg-green-500 hover:bg-green-400 text-white cursor-pointer'}`}
                 >
-                  {srv.player_count >= 6 ? 'FULL' : 'JOIN'}
+                  {srv.player_count >= 4 ? 'FULL' : 'JOIN'}
                 </button>
               </div>
             ))}
