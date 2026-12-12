@@ -119,6 +119,8 @@ export function Lobby({ onJoin }: Props) {
               ['clubs', '🌿', 'CLUBS'],
               ['friends', '👥', 'FRIENDS'],
               ['servers', '🌎', 'SERVERS'],
+              ['missions', '🎯', 'MISSIONS'],
+              ['settings', '⚙️', 'SETTINGS'],
             ] as [SocialTab, string, string][]).map(([target, icon, label]) => (
               <button key={target} onClick={() => setTab(target)} className="group flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 py-2 text-[10px] md:text-xs font-black tracking-wide text-white shadow-md transition-all hover:-translate-y-0.5 hover:border-lime-200/70 hover:bg-lime-400/25 hover:shadow-[0_5px_22px_rgba(132,204,22,.22)] active:translate-y-0">
                 <span className="text-base transition-transform group-hover:scale-125">{icon}</span>
