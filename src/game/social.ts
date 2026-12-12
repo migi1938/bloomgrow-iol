@@ -199,19 +199,25 @@ export async function contributeClubChest(tag: string, gems: number): Promise<bo
 
 export async function listServers(): Promise<ServerRow[]> {
   const since = new Date(Date.now() - 120000).toISOString();
-  const { data } = await supabase
-    .from('servers')
-    .select('code, name, is_public, player_count')
-    .eq('is_public', true)
-    .gte('updated_at', since)
-    .order('player_count', { ascending: false })
-    .limit(20);
-  return data ?? [];
+  const presenceSince = new Date(Date.now() - 60000).toISOString();
+  const [{ data: servers }, { data: players }] = await Promise.all([
+    supabase.from('servers').select('code, name, is_public, player_count').eq('is_public', true).gte('updated_at', since).limit(20),
+    supabase.from('presence').select('room_code').eq('status', 'garden').gte('last_seen', presenceSince),
+  ]);
+  const counts = new Map<string, number>();
+  for (const player of players ?? []) {
+    if (player.room_code) counts.set(player.room_code, (counts.get(player.room_code) ?? 0) + 1);
+  }
+  return (servers ?? []).map((server) => ({ ...server, player_count: counts.get(server.code) ?? 0 }))
+    .sort((a, b) => b.player_count - a.player_count);
 }
 
-export async function upsertServer(code: string, name: string, isPublic: boolean, playerCount: number, hostKey: string): Promise<boolean> {
+export async function upsertServer(code: string, name: string, isPublic: boolean, _playerCount: number, hostKey: string): Promise<boolean> {
+  const since = new Date(Date.now() - 60000).toISOString();
+  const { count } = await supabase.from('presence').select('*', { count: 'exact', head: true })
+    .eq('status', 'garden').eq('room_code', code).gte('last_seen', since);
   const { error } = await supabase.from('servers').upsert({
-    code, name, is_public: isPublic, player_count: playerCount, host_key: hostKey,
+    code, name, is_public: isPublic, player_count: count ?? 0, host_key: hostKey,
     updated_at: new Date().toISOString(),
   }, { onConflict: 'code' });
   return !error;
