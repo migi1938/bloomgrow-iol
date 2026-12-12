@@ -113,7 +113,6 @@ export const SHOVEL_PRICE = 350;
 export const PLOT_UNLOCK_COSTS: { coins: number; gems: number }[] = [];
 export const MAX_PLOTS = 4;
 export const ROOM_CODE = 'RC4GT0';
-export const ADMIN_PASSWORD = 'Migi2619';
 export const ADMIN_LOCK_MINUTES = 10;
 export const ADMIN_MAX_ATTEMPTS = 3;
 
