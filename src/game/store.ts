@@ -115,6 +115,7 @@ class Store {
     try {
       localStorage.setItem('bloomgrow_plots', JSON.stringify(this.plots));
     } catch { /* storage may be unavailable or full */ }
+    this.scheduleSave();
   }
 
   setOwnedPlot(index: number) {
@@ -192,6 +193,7 @@ class Store {
       owned_cosmetics: s.ownedCosmetics,
       club_tag: s.clubTag,
       settings: s.settings,
+      plots: this.plots,
     });
   }
   async hydrate() {
@@ -218,6 +220,16 @@ class Store {
     s.canSkin = d.can_skin ?? null;
     s.ownedCosmetics = d.owned_cosmetics ?? [];
     s.clubTag = d.club_tag ?? localStorage.getItem('bloomgrow_club_tag');
+    if (Array.isArray(d.plots)) {
+      this.plots = Array.from({ length: 4 }, (_, i) => {
+        const crop = d.plots[i];
+        if (!crop || typeof crop.seedId !== 'string' || !SEED_BY_ID[crop.seedId]) return null;
+        const growSec = Math.max(1, Number(crop.growSec) || SEED_BY_ID[crop.seedId].growSec);
+        const plantedAt = Number(crop.plantedAt) || Date.now();
+        return { ...crop, growSec, plantedAt, ready: Date.now() >= plantedAt + growSec * 1000 };
+      });
+      this.savePlots();
+    }
     const nextMission = MISSIONS.find((m) => !s.missionsDone.includes(m.id));
     if (nextMission) s.activeMission = nextMission;
     this.refreshLeaderboard();
