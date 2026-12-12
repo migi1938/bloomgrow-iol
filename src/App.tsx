@@ -72,10 +72,12 @@ export default function App() {
     }
     store.state.room = code;
     store.setOwnedPlot(plotIndex);
+    store.state.inLobby = false;
+    setInLobby(false);
     void setPresence(store.state.name, 'garden', code);
     void upsertServer(code, `Server ${code}`, true, 1, getPlayerKey()).catch(() => {});
     setModal(null);
-    store.setBanner(`YOUR GARDEN IS PLOT ${plotIndex + 1}!`, '#22c55e', 3);
+    store.setBanner(`JOINED FRIEND'S GARDEN — PLOT ${plotIndex + 1}!`, '#22c55e', 3);
   };
 
   useEffect(() => {
