@@ -128,12 +128,12 @@ export async function saveGame(data: SaveData): Promise<boolean> {
   return !error;
 }
 
-export async function getTopPlayers(): Promise<{ name: string; coins: number }[]> {
+export async function getTopPlayers(): Promise<{ name: string; coins: number; gems: number }[]> {
   const { data, error } = await supabase
     .from('player_saves')
-    .select('name, coins')
+    .select('name, coins, gems')
     .order('coins', { ascending: false })
     .limit(6);
   if (error || !Array.isArray(data)) return [];
-  return data.map((row) => ({ name: String(row.name || ''), coins: Number(row.coins) || 0 }));
+  return data.map((row) => ({ name: String(row.name || ''), coins: Number(row.coins) || 0, gems: Number(row.gems) || 0 }));
 }
