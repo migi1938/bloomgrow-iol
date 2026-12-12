@@ -102,7 +102,34 @@ export function Lobby({ onJoin }: Props) {
     <div className="absolute inset-0 z-40 overflow-y-auto" style={{ background: '#55c8f5' }}>
       <LobbyCharacter />
 
-      <div className="relative z-10 min-h-full flex flex-col items-start justify-between py-5 px-4 md:px-7">
+      {/* Premium quick-navigation bar: every tile opens the existing working lobby section. */}
+      <header className="absolute top-0 left-0 right-0 z-30 px-3 pt-3 md:px-6 md:pt-5 pointer-events-none">
+        <div className="mx-auto max-w-7xl flex items-center justify-between gap-3 rounded-2xl border border-white/30 bg-slate-950/55 px-3 py-2.5 md:px-5 shadow-[0_12px_45px_rgba(2,20,12,0.35)] backdrop-blur-xl pointer-events-auto">
+          <button onClick={() => setTab(null)} className="group flex items-center gap-2.5 text-left cursor-pointer" title="Back to BloomGrow lobby">
+            <span className="grid h-10 w-10 place-items-center rounded-xl border border-lime-200/50 bg-gradient-to-br from-lime-300 to-emerald-600 text-2xl shadow-lg transition-transform group-hover:rotate-[-8deg] group-hover:scale-110">🌱</span>
+            <span>
+              <span className="block text-lg md:text-xl font-black tracking-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,.5)]">BLOOMGROW</span>
+              <span className="block text-[9px] font-extrabold tracking-[.28em] text-lime-200">GROW TOGETHER</span>
+            </span>
+          </button>
+          <nav className="flex flex-wrap items-center justify-end gap-1.5 md:gap-2">
+            {([
+              ['shop', '🛍️', 'SHOP'],
+              ['leaderboard', '🏆', 'RANKS'],
+              ['clubs', '🌿', 'CLUBS'],
+              ['friends', '👥', 'FRIENDS'],
+              ['servers', '🌎', 'SERVERS'],
+            ] as [SocialTab, string, string][]).map(([target, icon, label]) => (
+              <button key={target} onClick={() => setTab(target)} className="group flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/10 px-2.5 py-2 text-[10px] md:text-xs font-black tracking-wide text-white shadow-md transition-all hover:-translate-y-0.5 hover:border-lime-200/70 hover:bg-lime-400/25 hover:shadow-[0_5px_22px_rgba(132,204,22,.22)] active:translate-y-0">
+                <span className="text-base transition-transform group-hover:scale-125">{icon}</span>
+                <span className="hidden sm:inline">{label}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+      </header>
+
+      <div className="relative z-10 min-h-full flex flex-col items-start justify-between py-20 px-4 md:px-7">
       <div className="absolute right-4 top-4 z-20 rounded-2xl border-2 border-white/50 bg-sky-800/75 px-4 py-2 text-right shadow-xl backdrop-blur-sm">
         <div className="text-[10px] font-black uppercase tracking-widest text-sky-100">Your Farmer</div>
         <div className="text-base font-black text-white">{name || store.state.name}</div>
