@@ -1095,16 +1095,50 @@ export class GameEngine {
 
   plantCrop(plotIndex: number, seed: SeedDef) {
     const grp = new THREE.Group();
-    const stem = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.6, 0.15), new THREE.MeshStandardMaterial({ roughness: 0.88, color: seed.leafColor }));
-    stem.position.y = 1.7;
-    grp.add(stem);
-    const leaves = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.25, 0.5), new THREE.MeshStandardMaterial({ roughness: 0.88, color: seed.leafColor }));
-    leaves.position.y = 2.05;
-    grp.add(leaves);
-    const fruit = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), new THREE.MeshStandardMaterial({ roughness: 0.88, color: seed.color }));
-    fruit.position.y = 1.6;
-    fruit.visible = false;
-    grp.add(fruit);
+
+    // A proper fruit tree: tapered wooden trunk, layered leafy crown, and
+    // several round fruits that appear as the tree reaches maturity.
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.13, 0.22, 1.8, 9),
+      new THREE.MeshStandardMaterial({ color: 0x80502b, roughness: 0.95 })
+    );
+    trunk.position.y = 1.45;
+    grp.add(trunk);
+
+    const canopy = new THREE.Group();
+    const leafMaterial = new THREE.MeshStandardMaterial({ color: seed.leafColor, roughness: 0.82 });
+    const crownParts: [number, number, number, number][] = [
+      [0, 2.65, 0, 0.95],
+      [-0.52, 2.35, 0.08, 0.68],
+      [0.5, 2.35, -0.08, 0.7],
+      [0, 2.3, 0.48, 0.66],
+      [0, 2.3, -0.48, 0.66],
+    ];
+    for (const [x, y, z, size] of crownParts) {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(size, 12, 10), leafMaterial);
+      leaf.position.set(x, y, z);
+      leaf.scale.y = 0.82;
+      canopy.add(leaf);
+    }
+    grp.add(canopy);
+
+    const fruitGroup = new THREE.Group();
+    const fruitMaterial = new THREE.MeshStandardMaterial({
+      color: seed.color, roughness: 0.48, metalness: 0.02,
+      emissive: seed.color, emissiveIntensity: 0.08,
+    });
+    const fruitPositions: [number, number, number][] = [
+      [-0.55, 2.55, 0.28], [0.52, 2.58, -0.2], [0.05, 2.88, 0.48],
+      [-0.12, 2.35, -0.52], [0.38, 2.3, 0.42],
+    ];
+    for (const [x, y, z] of fruitPositions) {
+      const fruit = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), fruitMaterial);
+      fruit.position.set(x, y, z);
+      fruitGroup.add(fruit);
+    }
+    fruitGroup.visible = false;
+    grp.add(fruitGroup);
+
     const yard = YARD_POS[plotIndex] ?? [0, 0];
     grp.position.set(PLOT_POS[plotIndex][0] - yard[0], 0, PLOT_POS[plotIndex][1] - yard[1]);
     this.plots[plotIndex]?.add(grp);
@@ -1125,21 +1159,26 @@ export class GameEngine {
   updateCropVisual(plotIndex: number, crop: PlotCrop) {
     const grp = this.cropVisuals[plotIndex];
     if (!grp) return;
-    const fruit = grp.children[2] as THREE.Mesh;
+    const fruitGroup = grp.children[2] as THREE.Group;
     const progress = Math.min(1, (Date.now() - crop.plantedAt) / (crop.growSec * 1000));
-    const ready = progress >= 1;
-    // 3-stage: sprout -> growing -> mature (fruit visible)
-    grp.children[0].scale.setScalar(0.3 + progress * 0.7);
-    grp.children[1].scale.setScalar(0.3 + progress * 0.7);
-    if (fruit) {
-      fruit.visible = progress > 0.4;
-      const s = ready ? 1 : 0.3 + progress * 0.7;
-      fruit.scale.setScalar(s * (crop.mutation === 'Giant' ? 2.2 : 1));
-      if (crop.mutation === 'Golden') (fruit.material as THREE.MeshStandardMaterial).color.setHex(0xffd700);
-      else if (crop.mutation === 'Shocked') (fruit.material as THREE.MeshStandardMaterial).color.setHex(0x67e8f9);
-      else if (crop.mutation === 'Rainbow') {
-        const hue = (Date.now() / 10) % 360 / 360;
-        (fruit.material as THREE.MeshStandardMaterial).color.setHSL(hue, 0.9, 0.6);
+    const growth = 0.28 + progress * 0.72;
+    const mutationScale = crop.mutation === 'Giant' ? 1.45 : 1;
+    // Sapling -> leafy young tree -> mature fruit tree.
+    grp.children[0].scale.set(growth, growth, growth);
+    grp.children[1].scale.setScalar(growth * mutationScale);
+    if (fruitGroup) {
+      fruitGroup.visible = progress > 0.55;
+      const fruitScale = (0.45 + progress * 0.55) * (crop.mutation === 'Giant' ? 1.6 : 1);
+      fruitGroup.scale.setScalar(fruitScale);
+      for (const child of fruitGroup.children) {
+        const fruit = child as THREE.Mesh;
+        const material = fruit.material as THREE.MeshStandardMaterial;
+        if (crop.mutation === 'Golden') material.color.setHex(0xffd700);
+        else if (crop.mutation === 'Shocked') material.color.setHex(0x67e8f9);
+        else if (crop.mutation === 'Rainbow') {
+          const hue = (Date.now() / 10) % 360 / 360;
+          material.color.setHSL(hue, 0.9, 0.6);
+        } else material.color.setHex(SEED_BY_ID[crop.seedId]?.color ?? 0xef4444);
       }
     }
   }
