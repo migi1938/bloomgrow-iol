@@ -14,7 +14,7 @@ import { AdminPanel, WatchAdModal, MissionsPanel, PauseMenu, type AdminActions }
 import { InGameSettings } from './components/InGameSettings';
 import { Lobby, type JoinIntent } from './components/Lobby';
 import { setPresence, pollServerEvents, upsertServer, getServer, getMaintenance, claimGardenPlot, touchGardenPlot, releaseGardenPlot, getGardenPlotOwners, pushServerEvent } from './game/social';
-import { getPlayerKey } from './game/db';
+import { getPlayerKey, supabase } from './game/db';
 
 type Modal = ShopView | { kind: 'missions' } | { kind: 'pause' } | { kind: 'watchad' } | { kind: 'settings' } | null;
 
@@ -243,6 +243,43 @@ export default function App() {
       window.removeEventListener('bloomgrow-sprinkler', onSprinkle);
       eng.dispose();
       engineRef.current = null;
+    };
+  }, [inLobby]);
+
+  // Real-time room presence: broadcast each player's live position to everyone in this room.
+  useEffect(() => {
+    if (inLobby || !store.state.room) return;
+    const roomCode = store.state.room;
+    const playerKey = getPlayerKey();
+    const channel = supabase.channel(`bloomgrow-room-${roomCode}`, {
+      config: { broadcast: { self: false } },
+    });
+    channel.on('broadcast', { event: 'player' }, ({ payload }) => {
+      const data = payload as { key?: string; name?: string; x?: number; y?: number; z?: number; yaw?: number };
+      if (!data.key || data.key === playerKey || !data.name) return;
+      if ([data.x, data.y, data.z, data.yaw].some((v) => typeof v !== 'number')) return;
+      engineRef.current?.updateRemotePlayer(data.key, data.name, data.x!, data.y!, data.z!, data.yaw!);
+    });
+    void channel.subscribe();
+    const sync = window.setInterval(() => {
+      const eng = engineRef.current;
+      if (!eng) return;
+      void channel.send({
+        type: 'broadcast',
+        event: 'player',
+        payload: {
+          key: playerKey,
+          name: store.state.name,
+          x: eng.playerPos.x,
+          y: eng.playerPos.y,
+          z: eng.playerPos.z,
+          yaw: eng.yaw,
+        },
+      });
+    }, 150);
+    return () => {
+      window.clearInterval(sync);
+      void supabase.removeChannel(channel);
     };
   }, [inLobby]);
 
