@@ -25,7 +25,7 @@ interface Props {
   onJoin: (intent: JoinIntent) => void;
 }
 
-type SocialTab = 'friends' | 'clubs' | 'shop' | 'missions' | 'settings' | 'servers';
+type SocialTab = 'friends' | 'clubs' | 'shop' | 'missions' | 'settings' | 'servers' | 'leaderboard';
 
 export function Lobby({ onJoin }: Props) {
   const [, force] = useState(0);
@@ -104,7 +104,7 @@ export function Lobby({ onJoin }: Props) {
 
       <div className="relative z-10 min-h-full flex flex-col items-center justify-center py-10 px-4">
         <div className="text-center mb-6">
-          <h1 className="text-6xl font-extrabold text-white tracking-tight" style={{ textShadow: '0 4px 0 #166534, 0 0 40px rgba(74,222,128,0.5)' }}>
+          <h1 className="text-5xl md:text-6xl font-black text-white tracking-tight" style={{ textShadow: '0 4px 0 #166534, 0 0 40px rgba(74,222,128,0.5)' }}>
             🌱 BloomGrow.io
           </h1>
           <div className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/40 border border-green-400/40">
@@ -113,7 +113,7 @@ export function Lobby({ onJoin }: Props) {
           </div>
         </div>
 
-        <div className="w-full max-w-sm bg-black/40 backdrop-blur rounded-2xl border-2 border-white/20 p-5 shadow-2xl">
+        <div className="w-full max-w-5xl bg-slate-950/65 backdrop-blur-xl rounded-3xl border border-emerald-200/25 p-5 md:p-7 shadow-2xl">
           <label className="text-white/70 text-xs font-bold uppercase tracking-wider">Username</label>
           <input
             value={name}
@@ -177,13 +177,14 @@ export function Lobby({ onJoin }: Props) {
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 mt-4">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4">
             {([
               ['friends', '👥', 'FRIENDS', 'Add friends & join them'],
               ['clubs', '🏛️', 'CLUBS', 'Build a team together'],
               ['shop', '🛍️', 'ITEM SHOP', 'Spend your earned gems'],
               ['missions', '🎯', 'MISSIONS', 'Complete tasks for gems'],
               ['servers', '🌐', 'SERVERS', 'Find a garden to join'],
+              ['leaderboard', '🏆', 'LEADERBOARD', 'Top coins & gems'],
               ['settings', '⚙️', 'SETTINGS', 'Customize your game'],
             ] as [SocialTab, string, string, string][]).map(([t, icon, label, hint]) => (
               <button
@@ -212,6 +213,7 @@ export function Lobby({ onJoin }: Props) {
       {tab === 'clubs' && <SocialModal title="🏛️ Clubs" onClose={() => setTab(null)}><ClubsTab /></SocialModal>}
       {tab === 'shop' && <SocialModal title="🛍️ Gem Item Shop" onClose={() => setTab(null)}><ShopTab /></SocialModal>}
       {tab === 'missions' && <SocialModal title="🎯 Missions & Gem Rewards" onClose={() => setTab(null)}><LobbyMissionsTab /></SocialModal>}
+      {tab === 'leaderboard' && <SocialModal title="🏆 Global Leaderboards" onClose={() => setTab(null)}><LeaderboardTab /></SocialModal>}
       {tab === 'settings' && <SocialModal title="⚙️ Settings" onClose={() => setTab(null)}><SettingsTab /></SocialModal>}
       {tab === 'servers' && (
         <SocialModal title="🌐 4-Player Server Browser" onClose={() => setTab(null)}>
@@ -271,13 +273,14 @@ function LobbyCharacter() {
     if (!mount) return;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(45, mount.clientWidth / mount.clientHeight, 0.1, 50);
-    camera.position.set(0, 1.6, 4.2);
-    camera.lookAt(0, 1, 0);
+    camera.position.set(0, 2.1, 7.8);
+    camera.lookAt(0, 1.1, -1.4);
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     renderer.setSize(mount.clientWidth, mount.clientHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     mount.appendChild(renderer.domElement);
 
+    scene.background = new THREE.Color(0x9bd8ef);
     scene.add(new THREE.AmbientLight(0xffffff, 0.8));
     const key = new THREE.DirectionalLight(0xffffff, 1.4);
     key.position.set(3, 5, 4);
@@ -286,6 +289,29 @@ function LobbyCharacter() {
     rim.position.set(-3, 2, -3);
     scene.add(rim);
 
+    const grass = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshLambertMaterial({ color: 0x4f9b45 }));
+    grass.rotation.x = -Math.PI / 2;
+    grass.position.set(0, -0.08, -4);
+    scene.add(grass);
+    const path = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 18), new THREE.MeshLambertMaterial({ color: 0xc6a56b }));
+    path.rotation.x = -Math.PI / 2;
+    path.position.set(0, -0.055, -4);
+    scene.add(path);
+    for (let row = 0; row < 3; row++) {
+      for (let side = -1; side <= 1; side += 2) {
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.28, 1.5), new THREE.MeshLambertMaterial({ color: 0x70452c }));
+        bed.position.set(side * 3.2, 0.02, -2.2 - row * 2.8);
+        scene.add(bed);
+        for (let plant = 0; plant < 4; plant++) {
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.45, 5), new THREE.MeshLambertMaterial({ color: 0x287a38 }));
+          stem.position.set(side * 3.2 - 0.8 + plant * 0.52, 0.38, -2.2 - row * 2.8);
+          scene.add(stem);
+          const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.16, 7, 6), new THREE.MeshLambertMaterial({ color: plant % 2 ? 0xffd34e : 0xf58ac8 }));
+          bloom.position.set(side * 3.2 - 0.8 + plant * 0.52, 0.66, -2.2 - row * 2.8);
+          scene.add(bloom);
+        }
+      }
+    }
     const grp = new THREE.Group();
     const skin = new THREE.MeshLambertMaterial({ color: 0xffcc80 });
     const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1.2, 0.6), new THREE.MeshLambertMaterial({ color: 0x22d3ee }));
@@ -361,6 +387,36 @@ function LobbyCharacter() {
   }, [store.state.hat]);
 
   return <div ref={mountRef} className="absolute inset-0 z-0" />;
+}
+
+
+function LeaderboardTab() {
+  const [metric, setMetric] = useState<'coins' | 'gems'>('coins');
+  const [, force] = useState(0);
+  useEffect(() => {
+    store.refreshLeaderboard();
+    return store.subscribe(() => force((n) => n + 1));
+  }, []);
+  const rows = [...store.leaderboard].sort((a, b) => metric === 'coins' ? b.coins - a.coins : b.gems - a.gems);
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-2">
+        <button onClick={() => setMetric('coins')} className={metric === 'coins' ? 'rounded-xl py-3 font-extrabold bg-yellow-500 text-slate-950' : 'rounded-xl py-3 font-extrabold bg-white/10 text-white'}>🪙 COINS</button>
+        <button onClick={() => setMetric('gems')} className={metric === 'gems' ? 'rounded-xl py-3 font-extrabold bg-pink-500 text-white' : 'rounded-xl py-3 font-extrabold bg-white/10 text-white'}>💎 GEMS</button>
+      </div>
+      <div className="flex flex-col gap-2">
+        {rows.map((player, index) => (
+          <div key={player.name} className={player.you ? 'flex items-center gap-3 rounded-xl border border-emerald-300/60 bg-emerald-500/15 p-3' : 'flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3'}>
+            <span className="w-8 text-center text-lg font-black text-yellow-200">{index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : '#' + (index + 1)}</span>
+            <span className="flex-1 min-w-0 text-white font-bold truncate">{player.name}{player.you ? ' (YOU)' : ''}</span>
+            <span className="text-white font-extrabold tabular-nums">{metric === 'coins' ? '🪙 ' + player.coins.toLocaleString() : '💎 ' + player.gems.toLocaleString()}</span>
+          </div>
+        ))}
+        {rows.length === 0 && <div className="text-center text-white/50 py-5">No player scores available yet.</div>}
+      </div>
+      <div className="text-center text-white/40 text-[10px]">Rankings use saved player accounts. No bot entries.</div>
+    </div>
+  );
 }
 
 // ---------- Friends ----------
