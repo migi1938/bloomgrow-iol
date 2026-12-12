@@ -54,7 +54,9 @@ export default function App() {
     setInLobby(false);
     void setPresence(store.state.name, 'garden', code);
     void upsertServer(code, `Server ${code}`, intent.isPublic ?? true, 1, getPlayerKey()).catch(() => {});
-    void store.hydrate();
+    void store.hydrate().then(() => {
+      for (const pet of store.state.pets) engineRef.current?.spawnPet(pet);
+    });
   };
 
   const joinRoom = async (code: string) => {
@@ -77,6 +79,9 @@ export default function App() {
     setInLobby(false);
     void setPresence(store.state.name, 'garden', code);
     void upsertServer(code, `Server ${code}`, true, 1, getPlayerKey()).catch(() => {});
+    void store.hydrate().then(() => {
+      for (const pet of store.state.pets) engineRef.current?.spawnPet(pet);
+    });
     setModal(null);
     store.setBanner(`JOINED FRIEND'S GARDEN — PLOT ${plotIndex + 1}!`, '#22c55e', 3);
   };
