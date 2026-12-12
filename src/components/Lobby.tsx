@@ -459,6 +459,8 @@ function LeaderboardTab() {
         <button onClick={() => setMetric('coins')} className={metric === 'coins' ? 'rounded-xl py-3 font-extrabold bg-yellow-500 text-slate-950' : 'rounded-xl py-3 font-extrabold bg-white/10 text-white'}>🪙 COINS</button>
         <button onClick={() => setMetric('gems')} className={metric === 'gems' ? 'rounded-xl py-3 font-extrabold bg-pink-500 text-white' : 'rounded-xl py-3 font-extrabold bg-white/10 text-white'}>💎 GEMS</button>
       </div>
+      {store.leaderboardError && <div className="rounded-xl border border-red-400/40 bg-red-500/10 p-3 text-red-200 text-xs font-semibold">Leaderboard couldn't load: {store.leaderboardError}</div>}
+      <button onClick={() => store.refreshLeaderboard()} className="rounded-lg bg-white/10 hover:bg-white/15 text-white/80 py-2 text-xs font-bold">↻ Refresh leaderboard</button>
       <div className="flex flex-col gap-2">
         {rows.map((player, index) => (
           <div key={player.name} className={player.you ? 'flex items-center gap-3 rounded-xl border border-emerald-300/60 bg-emerald-500/15 p-3' : 'flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3'}>
