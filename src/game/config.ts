@@ -113,7 +113,7 @@ export const SHOVEL_PRICE = 350;
 export const PLOT_UNLOCK_COSTS: { coins: number; gems: number }[] = [];
 export const MAX_PLOTS = 4;
 export const ROOM_CODE = 'RC4GT0';
-export const ADMIN_LOCK_MINUTES = 10;
+export const ADMIN_LOCK_SECONDS = 10;
 export const ADMIN_MAX_ATTEMPTS = 3;
 
 export const BOT_NAMES = ['VoxelKid', 'FarmKing_77', 'PetalPanda', 'Sprout_99', 'MrGrowALot'];
