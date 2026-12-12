@@ -229,7 +229,7 @@ class Store {
     this.notify();
     void import('./db').then(({ getTopPlayers }) => getTopPlayers()).then((players) => {
       const rows = players.filter((p) => p.name && p.name !== current.name).map((p) => ({ name: p.name, coins: p.coins, gems: p.gems }));
-      const merged = [...rows, current].sort((a, b) => b.coins - a.coins).slice(0, 6);
+      const merged = [...rows, current].sort((a, b) => b.coins - a.coins);
       this.leaderboard = merged.map((p) => ({ ...p, you: p.name === current.name }));
       this.notify();
     }).catch(() => {});
@@ -243,6 +243,7 @@ class Store {
   }
   addGems(n: number) {
     this.state.gems = Math.max(0, this.state.gems + n);
+    this.refreshLeaderboard();
     this.notify();
     this.scheduleSave();
   }
