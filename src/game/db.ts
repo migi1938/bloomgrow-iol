@@ -1,3 +1,4 @@
+import type { MutationType } from './config';
 import { createClient } from '@supabase/supabase-js';
 
 const url = import.meta.env.VITE_SUPABASE_URL as string;
@@ -70,7 +71,7 @@ export interface SaveData {
   club_tag: string | null;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   settings: any;
-  plots: ({ seedId: string; plantedAt: number; growSec: number; watered: boolean; mutation: string | null; ready: boolean } | null)[];
+  plots: ({ seedId: string; plantedAt: number; growSec: number; watered: boolean; mutation: MutationType | null; ready: boolean } | null)[];
 }
 
 export async function loadSave(): Promise<SaveData | null> {
