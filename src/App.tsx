@@ -369,9 +369,10 @@ export default function App() {
     if (!crop || !crop.ready) return;
     const def = SEED_BY_ID[crop.seedId];
     if (!def) return;
-    const mult = crop.mutation ? MUTATION_MULT[crop.mutation] : 1;
-    const value = Math.floor(def.sellValue * mult);
-    store.addToInventory(crop.seedId, 1);
+    const mult = crop.mutation && crop.mutation !== 'ChiChi' ? MUTATION_MULT[crop.mutation] : 1;
+    const value = crop.mutation === 'ChiChi' ? 100000 : Math.floor(def.sellValue * mult);
+    const harvestedSeedId = crop.mutation === 'ChiChi' ? 'chichifruit' : crop.seedId;
+    store.addToInventory(harvestedSeedId, 1);
     store.plots[i] = null;
     store.savePlots();
     eng.clearCrop(i);
@@ -380,10 +381,393 @@ export default function App() {
     store.addMission('harvest', 1);
     sfx.harvest();
     if (crop.mutation) {
-      store.setBanner(`${crop.mutation.toUpperCase()} ${def.name.toUpperCase()} HARVESTED! WORTH ${value}$`, crop.mutation === 'Golden' ? '#fbbf24' : crop.mutation === 'Rainbow' ? '#ec4899' : '#22d3ee', 3);
+      const bannerColor = crop.mutation === 'Golden' ? '#fbbf24' : crop.mutation === 'Rainbow' ? '#ec4899' : crop.mutation === 'ChiChi' ? '#ff4fd8' : '#22d3ee';
+      store.setBanner(crop.mutation === 'ChiChi' ? 'LIMITED CHI CHI FRUIT HARVESTED! SELL FOR 100,000 COINS!' : `${crop.mutation.toUpperCase()} ${def.name.toUpperCase()} HARVESTED! WORTH ${value}import { useEffect, useRef, useState } from 'react';
+import { GameEngine, type InteractTarget } from './game/engine';
+import { store } from './game/store';
+import {
+  SEED_BY_ID, SEEDS, PETS, EGG_TYPES, MUTATION_MULT, RARITY_COLORS,
+  EGG_COOLDOWN_SEC, AD_REWARD_GEMS,
+  type PetType, type EggType, type MutationType,
+} from './game/config';
+import { sfx, setMuted } from './game/audio';
+import { EventBanner, QuickTeleports, TopLeft, BottomLeft, TopRight } from './components/HudTop';
+import { Hotbar, ChatBox, InteractionPrompt, AnnouncementBanner, KickedOverlay } from './components/HudBottom';
+import { ShopModal, type ShopView } from './components/ShopModals';
+import { AdminPanel, WatchAdModal, MissionsPanel, PauseMenu, type AdminActions } from './components/AdminPanel';
+import { InGameSettings } from './components/InGameSettings';
+import { Lobby, type JoinIntent } from './components/Lobby';
+import { setPresence, pollServerEvents, upsertServer, getServer, getMaintenance, claimGardenPlot, touchGardenPlot, releaseGardenPlot, getGardenPlotOwners, pushServerEvent } from './game/social';
+import { getPlayerKey } from './game/db';
+
+type Modal = ShopView | { kind: 'missions' } | { kind: 'pause' } | { kind: 'watchad' } | { kind: 'settings' } | null;
+
+export default function App() {
+  const mountRef = useRef<HTMLDivElement>(null);
+  const engineRef = useRef<GameEngine | null>(null);
+  const [inLobby, setInLobby] = useState(true);
+  const [, force] = useState(0);
+  const [prompt, setPrompt] = useState<string | null>(null);
+  const [modal, setModal] = useState<Modal>(null);
+  const [muted, setMutedUi] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminTab, setAdminTab] = useState<'main' | 'mods'>('main');
+  const [hatchPop, setHatchPop] = useState<PetType | null>(null);
+  const [fps, setFps] = useState(60);
+  const [shutdownAt, setShutdownAt] = useState<number | null>(null);
+  const [maintenanceMsg, setMaintenanceMsg] = useState<string | null>(null);
+  const eventCursor = useRef(new Date(0).toISOString());
+
+  const handleJoinIntent = async (intent: JoinIntent) => {
+    // Quick Play gets its own generated room code instead of sending everyone into one shared AUTO room.
+    const code = intent.code.toUpperCase();
+    let plotIndex: number;
+    try {
+      plotIndex = await claimGardenPlot(code, store.state.name);
+    } catch (error) {
+      window.alert(`Could not claim a garden plot: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    if (plotIndex < 0) {
+      window.alert('This server already has all 4 garden plots claimed. Join another server!');
+      return;
+    }
+    store.state.room = code;
+    store.setOwnedPlot(plotIndex);
+    store.state.inLobby = false;
+    setInLobby(false);
+    void setPresence(store.state.name, 'garden', code);
+    void upsertServer(code, `Server ${code}`, intent.isPublic ?? true, 1, getPlayerKey()).catch(() => {});
+    void store.hydrate();
+  };
+
+  const joinRoom = async (code: string) => {
+    const oldRoom = store.state.room;
+    if (!store.state.inLobby && oldRoom !== code) await releaseGardenPlot(oldRoom);
+    let plotIndex: number;
+    try {
+      plotIndex = await claimGardenPlot(code, store.state.name);
+    } catch (error) {
+      window.alert(`Could not claim a garden plot: ${error instanceof Error ? error.message : String(error)}`);
+      return;
+    }
+    if (plotIndex < 0) {
+      window.alert('This server already has all 4 garden plots claimed. Join another server!');
+      return;
+    }
+    store.state.room = code;
+    store.setOwnedPlot(plotIndex);
+    store.state.inLobby = false;
+    setInLobby(false);
+    void setPresence(store.state.name, 'garden', code);
+    void upsertServer(code, `Server ${code}`, true, 1, getPlayerKey()).catch(() => {});
+    setModal(null);
+    store.setBanner(`JOINED FRIEND'S GARDEN — PLOT ${plotIndex + 1}!`, '#22c55e', 3);
+  };
+
+  useEffect(() => {
+    const onJoinRoom = (e: Event) => {
+      const detail = (e as CustomEvent<{ code: string }>).detail;
+      if (detail?.code) joinRoom(detail.code);
+    };
+    window.addEventListener('bloomgrow-join-room', onJoinRoom);
+    return () => window.removeEventListener('bloomgrow-join-room', onJoinRoom);
+  }, []);
+
+  // URL ?room=CODE auto-join from invite link
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const room = params.get('room');
+    if (room && room.length === 6) {
+      localStorage.setItem('bloomgrow_invite_room', room.toUpperCase());
+    }
+  }, []);
+
+  // presence heartbeat + global event polling + shutdown/maintenance
+  useEffect(() => {
+    if (inLobby) {
+      void setPresence(store.state.name, 'lobby', null);
+    }
+    const t = setInterval(async () => {
+      if (inLobby) {
+        void setPresence(store.state.name, 'lobby', null);
+      } else {
+        void setPresence(store.state.name, 'garden', store.state.room);
+        void touchGardenPlot(store.state.room);
+        void getGardenPlotOwners(store.state.room).then((rows) => {
+          const owners: (string | null)[] = [null, null, null, null];
+          const claimTimes: (number | null)[] = [null, null, null, null];
+          for (const row of rows) {
+            owners[row.plot_index] = row.player_name;
+            claimTimes[row.plot_index] = row.expires_in_sec != null
+              ? Date.now() + row.expires_in_sec * 1000
+              : null;
+          }
+          engineRef.current?.setPlotOwners(owners, claimTimes);
+        });
+        void upsertServer(store.state.room, `Server ${store.state.room}`, true, 1, getPlayerKey()).catch(() => {});
+      }
+      const events = await pollServerEvents(eventCursor.current);
+      for (const ev of events) {
+        eventCursor.current = new Date().toISOString();
+        if (ev.room_code && ev.room_code !== store.state.room && !inLobby) continue;
+        if (ev.type === 'weather') {
+          const kind = ev.payload.kind as 'meteor' | 'storm' | 'admin' | 'acid' | 'rainbow';
+          const label = ev.payload.label as string;
+          const dur = ev.payload.dur as number;
+          engineRef.current?.setWeather(true, kind);
+          const color = kind === 'acid' ? '#84cc16' : kind === 'rainbow' ? '#ec4899' : kind === 'storm' ? '#0ea5e9' : '#f97316';
+          store.setBanner(`${label} ENDING IN`, color, dur);
+          sfx.event();
+        } else if (ev.type === 'announce') {
+          store.announcement = ev.payload.msg as string;
+          setTimeout(() => { store.announcement = null; }, 6000);
+        } else if (ev.type === 'grant_chichi' && (ev.payload.name as string).toLowerCase() === store.state.name.toLowerCase()) {
+          store.addToInventory('chichifruit', 1);
+          const free = store.state.hotbar.findIndex((x) => !x);
+          if (free >= 0) store.assignSlot(free, 'chichifruit');
+          store.setBanner('LIMITED CHI CHI FRUIT RECEIVED!', '#f472b6', 6);
+          store.pushChat('ADMIN', 'You received the LIMITED EDITION Chi Chi Fruit!', true);
+          store.scheduleSave();
+        } else if (ev.type === 'egg') {
+          engineRef.current?.resetEggCooldown();
+          store.setBanner('PET HATCHERY IS READY!', '#e879f9', 4);
+        } else if (ev.type === 'kick' && (ev.payload.name as string).toLowerCase() === store.state.name.toLowerCase()) {
+          store.kicked = true;
+        } else if (ev.type === 'ban' && (ev.payload.name as string).toLowerCase() === store.state.name.toLowerCase()) {
+          store.banned = true;
+        } else if (ev.type === 'shutdown') {
+          const at = new Date(ev.payload.at as string).getTime();
+          if (Date.now() < at) setShutdownAt(at);
+        } else if (ev.type === 'maintenance') {
+          if (ev.payload.on) setMaintenanceMsg((ev.payload.msg as string) || 'Maintenance in progress');
+          else setMaintenanceMsg(null);
+        }
+      }
+      const maint = await getMaintenance();
+      if (maint.maintenance) setMaintenanceMsg(maint.message || 'Maintenance in progress');
+    }, 5000);
+    return () => clearInterval(t);
+  }, [inLobby]);
+
+  useEffect(() => {
+    if (shutdownAt == null) return;
+    const t = setInterval(() => {
+      const remain = Math.ceil((shutdownAt - Date.now()) / 1000);
+      if (remain <= 0) {
+        setShutdownAt(null);
+        setInLobby(true);
+        store.state.inLobby = true;
+        engineRef.current?.dispose();
+        engineRef.current = null;
+      } else {
+        force((n) => n + 1);
+      }
+    }, 1000);
+    return () => clearInterval(t);
+  }, [shutdownAt]);
+
+  // engine created when leaving lobby
+  const interactRef = useRef<(t: InteractTarget) => void>(() => {});
+  useEffect(() => {
+    if (inLobby || engineRef.current || !mountRef.current) return;
+    const eng = new GameEngine(mountRef.current);
+    engineRef.current = eng;
+    eng.onPrompt = (l) => setPrompt(l);
+    eng.onInteract = (t) => interactRef.current(t);
+    eng.refreshCosmetics();
+    eng.updateHeldItem(store.state.hotbar[store.state.hotbarSelected]);
+    void getGardenPlotOwners(store.state.room).then((rows) => {
+      if (engineRef.current === eng) {
+        const owners: (string | null)[] = [null, null, null, null];
+        const claimTimes: (number | null)[] = [null, null, null, null];
+        for (const row of rows) {
+          owners[row.plot_index] = row.player_name;
+          claimTimes[row.plot_index] = row.expires_in_sec != null
+            ? Date.now() + row.expires_in_sec * 1000
+            : null;
+        }
+        eng.setPlotOwners(owners, claimTimes);
+      }
+    });
+    for (let i = 0; i < store.plots.length; i++) {
+      const crop = store.plots[i];
+      if (!crop) continue;
+      const seed = SEED_BY_ID[crop.seedId];
+      if (!seed) continue;
+      crop.ready = Date.now() >= crop.plantedAt + crop.growSec * 1000;
+      eng.plantCrop(i, seed);
+      eng.setPlotWet(i, crop.watered);
+      eng.updateCropVisual(i, crop);
+    }
+    store.savePlots();
+    for (const p of store.state.pets) eng.spawnPet(p);
+    if (store.state.sprinklers > 0) {
+      for (let i = 0; i < Math.min(store.state.sprinklers, 6); i++) eng.addSprinkler();
+    }
+    eng.setQuality(store.state.settings.quality);
+
+    eng.onFps = (value) => setFps(value);
+    const t = setInterval(() => force((n) => n + 1), 500);
+
+    const onHatchEvt = () => handleHatch();
+    const onSprinkle = () => eng.addSprinkler();
+    window.addEventListener('bloomgrow-hatch', onHatchEvt);
+    window.addEventListener('bloomgrow-sprinkler', onSprinkle);
+
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('bloomgrow-hatch', onHatchEvt);
+      window.removeEventListener('bloomgrow-sprinkler', onSprinkle);
+      eng.dispose();
+      engineRef.current = null;
+    };
+  }, [inLobby]);
+
+  const openShopFor = (t: InteractTarget) => {
+    if (t.kind === 'shop' && t.shop) {
+      if (t.shop.id === 'seed') setModal({ kind: 'seed' });
+      else if (t.shop.id === 'sell') setModal({ kind: 'sell' });
+      else if (t.shop.id === 'utility') setModal({ kind: 'utility' });
+      else if (t.shop.id === 'egg') handleEgg();
+    } else if (t.kind === 'egg') {
+      setModal({ kind: 'egg' });
+    } else if (t.kind === 'board') {
+      setModal({ kind: 'plots' });
+    }
+  };
+
+  const [shovelTarget, setShovelTarget] = useState<number | null>(null);
+  const moveRef = useRef<{ seedId: string; plantedAt: number; growSec: number; watered: boolean; mutation: MutationType | null; ready: boolean } | null>(null);
+
+  const shovelUseAt = (i: number) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    if (moveRef.current) {
+      // currently carrying a crop: replant here
+      const crop = moveRef.current;
+      if (store.plots[i]) { sfx.error(); return; }
+      if (i >= store.state.plotsUnlocked) { sfx.error(); return; }
+      store.plots[i] = crop;
+      store.savePlots();
+      eng.plantCrop(i, SEED_BY_ID[crop.seedId]);
+      eng.setPlotWet(i, crop.watered);
+      moveRef.current = null;
+      sfx.plant();
+      store.setBanner('CROP MOVED!', '#22c55e', 2);
+      return;
+    }
+    const crop = store.plots[i];
+    if (!crop) { sfx.error(); return; }
+    if (i >= store.state.plotsUnlocked) { sfx.error(); return; }
+    setShovelTarget(i);
+  };
+
+  const shovelDigUp = () => {
+    const eng = engineRef.current;
+    if (shovelTarget == null || !eng) return;
+    eng.clearCrop(shovelTarget);
+    eng.setPlotWet(shovelTarget, false);
+    store.plots[shovelTarget] = null;
+    store.savePlots();
+    store.scheduleSave();
+    setShovelTarget(null);
+    sfx.harvest();
+    store.setBanner('SOIL CLEARED — READY TO PLANT', '#a3a3a3', 2);
+  };
+
+  const shovelPickUp = () => {
+    const eng = engineRef.current;
+    if (shovelTarget == null || !eng) return;
+    const crop = store.plots[shovelTarget];
+    if (!crop) { setShovelTarget(null); return; }
+    moveRef.current = { ...crop };
+    eng.clearCrop(shovelTarget);
+    eng.setPlotWet(shovelTarget, false);
+    store.plots[shovelTarget] = null;
+    store.savePlots();
+    setShovelTarget(null);
+    sfx.click();
+    store.setBanner('CARRYING CROP — CLICK AN EMPTY PLOT TO REPLANT', '#fbbf24', 3);
+  };
+
+  const plantAt = (i: number) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    const crop = store.plots[i];
+    if (crop) {
+      if (!crop.ready) { sfx.error(); return; }
+      harvestAt(i);
+      return;
+    }
+    const seedId = store.state.hotbar[store.state.hotbarSelected];
+    if (!seedId) {
+      const anySeed = Object.entries(store.state.inventory).find(([id, n]) => n > 0 && SEED_BY_ID[id]);
+      if (!anySeed) { sfx.error(); return; }
+      const slot = store.state.hotbar.findIndex((x) => !x);
+      if (slot >= 0) {
+        store.assignSlot(slot, anySeed[0]);
+        store.selectSlot(slot);
+      } else { sfx.error(); return; }
+    }
+    const seed = store.useHotbarItem();
+    if (!seed) return;
+    const mutation = rollMutation();
+    store.plots[i] = {
+      seedId: seed.id,
+      plantedAt: Date.now(),
+      growSec: seed.growSec,
+      watered: false,
+      mutation,
+      ready: false,
+    };
+    store.savePlots();
+    eng.plantCrop(i, seed);
+    eng.setPlotWet(i, false);
+    sfx.plant();
+    // club chest: members contribute 1 gem per 5 harvests on average
+    if (store.state.clubTag && Math.random() < 0.2) {
+      void import('./game/social').then(({ contributeClubChest }) => contributeClubChest(store.state.clubTag!, 1));
+    }
+  };
+
+  const rollMutation = (): MutationType | null => {
+    const pets = store.state.pets;
+    const goldenBonus = pets.includes('Bee') ? 0.10 : 0;
+    const giantBonus = pets.includes('Fox') ? 0.15 : 0;
+    const zapBonus = pets.includes('Dragonfly') ? 0.10 : 0;
+    const r = Math.random();
+    const eventMult = store.banner ? 2 : 1;
+    const stormActive = store.state.weatherKind === 'storm';
+    if (r < (0.02 + goldenBonus) * eventMult) return 'Golden';
+    if (r < 0.04 + goldenBonus + giantBonus) return 'Giant';
+    if (r < 0.05 + goldenBonus + giantBonus + zapBonus) return 'Rainbow';
+    if (r < 0.07 + goldenBonus + giantBonus + zapBonus + (stormActive ? 0.2 : 0)) return 'Shocked';
+    return null;
+  };
+
+  const harvestAt = (i: number) => {
+    const eng = engineRef.current;
+    if (!eng) return;
+    const crop = store.plots[i];
+    if (!crop || !crop.ready) return;
+    const def = SEED_BY_ID[crop.seedId];
+    if (!def) return;
+    const mult = crop.mutation && crop.mutation !== 'ChiChi' ? MUTATION_MULT[crop.mutation] : 1;
+    const value = crop.mutation === 'ChiChi' ? 100000 : Math.floor(def.sellValue * mult);
+    const harvestedSeedId = crop.mutation === 'ChiChi' ? 'chichifruit' : crop.seedId;
+    store.addToInventory(harvestedSeedId, 1);
+    store.plots[i] = null;
+    store.savePlots();
+    eng.clearCrop(i);
+    eng.setPlotWet(i, false);
+    eng.spawnCoinPopupAtPlot(i, value);
+    store.addMission('harvest', 1);
+    sfx.harvest();
+, bannerColor, 4);
     }
     const free = store.state.hotbar.findIndex((x) => !x);
-    if (free >= 0) store.assignSlot(free, crop.seedId);
+    if (free >= 0) store.assignSlot(free, harvestedSeedId);
   };
 
   const waterAt = (i: number) => {
