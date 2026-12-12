@@ -1066,7 +1066,16 @@ export class GameEngine {
     e2.position.x = 0.12;
     grp.add(e2);
     grp.userData.petType = type;
-    grp.position.copy(this.playerPos).add(new THREE.Vector3(1.5, 0.8, 0));
+    // Pets live in the owner's garden instead of following the player.
+    const yardIndex = Math.max(0, Math.min(3, store.state.ownedPlotIndex));
+    const [yardX, yardZ] = YARD_POS[yardIndex];
+    const petIndex = this.petGroups.length;
+    const petSide = yardX < 0 ? 1 : -1;
+    const home = new THREE.Vector3(yardX + petSide * 13.2, 1.15, yardZ + ((petIndex % 3) - 1) * 3.2);
+    grp.userData.homeX = home.x;
+    grp.userData.homeY = home.y;
+    grp.userData.homeZ = home.z;
+    grp.position.copy(home);
     this.scene.add(grp);
     this.petGroups.push(grp);
   }
@@ -1095,6 +1104,8 @@ export class GameEngine {
 
   plantCrop(plotIndex: number, seed: SeedDef) {
     const grp = new THREE.Group();
+    // Larger overall scale makes planted fruit trees stand out clearly in each garden.
+    grp.scale.setScalar(1.42);
 
     // A proper fruit tree: tapered wooden trunk, layered leafy crown, and
     // several round fruits that appear as the tree reaches maturity.
@@ -1520,10 +1531,13 @@ export class GameEngine {
   }
 
   private updatePets(dt: number) {
+    const now = Date.now();
     for (const pet of this.petGroups) {
-      const target = this.playerPos.clone().add(new THREE.Vector3(Math.sin(Date.now() / 700 + pet.id) * 1.6, 1.2, Math.cos(Date.now() / 700 + pet.id) * 1.6));
-      pet.position.lerp(target, Math.min(1, dt * 3));
-      pet.rotation.y = Date.now() / 400;
+      // A gentle idle bounce keeps each pet lively while it stays in the garden.
+      pet.position.x = pet.userData.homeX ?? pet.position.x;
+      pet.position.z = pet.userData.homeZ ?? pet.position.z;
+      pet.position.y = (pet.userData.homeY ?? 1.15) + Math.sin(now / 420 + this.petGroups.indexOf(pet)) * 0.09;
+      pet.rotation.y = Math.sin(now / 1800 + this.petGroups.indexOf(pet)) * 0.18;
     }
   }
 
