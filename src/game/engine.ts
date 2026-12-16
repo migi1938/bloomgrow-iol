@@ -441,6 +441,9 @@ export class GameEngine {
     const signBoard = new THREE.MeshStandardMaterial({ color: 0x754522, roughness: 0.92 });
     const signTrim = new THREE.MeshStandardMaterial({ color: 0xe1b36d, roughness: 0.82 });
 
+    const yardGrassMat = new THREE.MeshStandardMaterial({
+      color: 0xb6ce98, map: makeNoiseTexture('#668c4e', '#b8cf91', 8), roughness: 1,
+    });
     YARD_POS.forEach(([cx, cz], i) => {
       const plot = new THREE.Group();
       const isLeft = cx < 0;
@@ -449,7 +452,7 @@ export class GameEngine {
       // Bright lawn yard pad.
       const lawn = new THREE.Mesh(
         new THREE.BoxGeometry(34, 0.16, 26),
-        new THREE.MeshStandardMaterial({ color: i % 2 ? 0x83d65b : 0x91df68, roughness: 1 })
+        yardGrassMat
       );
       lawn.position.y = 0.98;
       lawn.receiveShadow = true;
@@ -709,6 +712,21 @@ export class GameEngine {
       roof.position.set(0, 5.05, -0.1);
       roof.castShadow = true;
       grp.add(roof);
+      // Two sloped roof faces turn the flat kiosk canopy into a small country-market roof.
+      const roofFaceFront = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.24, 4.75), colorMat);
+      roofFaceFront.position.set(0, 5.72, 2.05);
+      roofFaceFront.rotation.x = 0.34;
+      roofFaceFront.castShadow = true;
+      grp.add(roofFaceFront);
+      const roofFaceBack = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.24, 4.75), colorMat);
+      roofFaceBack.position.set(0, 5.72, -2.25);
+      roofFaceBack.rotation.x = -0.34;
+      roofFaceBack.castShadow = true;
+      grp.add(roofFaceBack);
+      const ridge = new THREE.Mesh(new THREE.BoxGeometry(9.95, 0.22, 0.24), roofTrim);
+      ridge.position.set(0, 6.52, -0.08);
+      ridge.castShadow = true;
+      grp.add(ridge);
       const roofFront = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.2, 0.3), roofTrim);
       roofFront.position.set(0, 4.72, 3.85);
       grp.add(roofFront);
