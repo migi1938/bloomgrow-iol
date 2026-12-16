@@ -113,7 +113,7 @@ export function Lobby({ onJoin }: Props) {
           <button onClick={() => setTab(null)} className="group flex items-center gap-2.5 text-left cursor-pointer" title="Back to BloomGrow lobby">
             <span className="grid h-10 w-10 place-items-center rounded-xl border border-lime-200/50 bg-gradient-to-br from-lime-300 to-emerald-600 text-2xl shadow-lg transition-transform group-hover:rotate-[-8deg] group-hover:scale-110">🌱</span>
             <span>
-              <span className="block text-lg md:text-xl font-black tracking-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,.5)]">BLOOMGROW</span>
+              <span className="block text-lg md:text-xl font-black tracking-tight text-white [text-shadow:0_2px_8px_rgba(0,0,0,.5)]">BLOOMGROW.IO</span>
               <span className="block text-[9px] font-extrabold tracking-[.28em] text-lime-200">GROW TOGETHER</span>
             </span>
           </button>
@@ -147,7 +147,7 @@ export function Lobby({ onJoin }: Props) {
             <span>✦</span> Welcome to the Bloom Valley <span>✦</span>
           </div>
           <h1 className="text-5xl md:text-7xl lg:text-8xl font-black text-white tracking-tight drop-shadow-[0_6px_0_rgba(25,91,53,.72)]" style={{ textShadow: '0 5px 0 #166534, 0 0 45px rgba(255,255,255,.35)' }}>
-            BloomGrow<span className="text-amber-200">.</span>
+            BloomGrow<span className="text-amber-200">.io</span>
           </h1>
           <p className="mt-2 max-w-lg text-sm md:text-lg font-semibold leading-relaxed text-white/90 drop-shadow-[0_2px_5px_rgba(20,65,42,.8)]">
             Plant a little dream. Grow a legendary garden. Make memories with friends.
