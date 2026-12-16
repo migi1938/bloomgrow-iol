@@ -358,6 +358,40 @@ function LobbyCharacter() {
     addBed(-7, -17, 5.2, 4.2, false);
     addBed(0, -19, 5.2, 4.2, true);
     addBed(7, -17, 5.2, 4.2, false);
+
+    // Mini cherry-blossom grove behind the lobby farmer.
+    const barkMat = new THREE.MeshLambertMaterial({ color: 0x76502f });
+    const blossomMats = [0xffb7d5, 0xffc9e0, 0xf59ac5, 0xffe4ef].map(
+      (color) => new THREE.MeshLambertMaterial({ color })
+    );
+    for (const [tx, tz, scale] of [[-15, -15, 1.25], [15, -17, 1.15], [-17, 3, 0.92], [17, 4, 0.95]] as const) {
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.48, 4.6, 8), barkMat);
+      trunk.position.y = 2.3;
+      trunk.castShadow = true;
+      tree.add(trunk);
+      for (let c = 0; c < 9; c++) {
+        const angle = c * 2.399;
+        const radius = c < 5 ? 1.0 : 1.65;
+        const crown = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(c < 5 ? 1.35 : 1.05, 1),
+          blossomMats[c % blossomMats.length]
+        );
+        crown.position.set(Math.cos(angle) * radius, 4.1 + (c % 3) * 0.62, Math.sin(angle) * radius);
+        crown.scale.set(1.15, 0.9, 1.05);
+        tree.add(crown);
+      }
+      tree.position.set(tx, 0, tz);
+      tree.scale.setScalar(scale);
+      scene.add(tree);
+    }
+    // Soft floating blossom specks add a little springtime sparkle.
+    const petalMat = new THREE.MeshLambertMaterial({ color: 0xffe6f0 });
+    for (let p = 0; p < 38; p++) {
+      const petal = new THREE.Mesh(new THREE.SphereGeometry(0.055 + Math.random() * 0.045, 6, 5), petalMat);
+      petal.position.set((Math.random() - 0.5) * 34, 1.4 + Math.random() * 5.5, -20 + Math.random() * 28);
+      scene.add(petal);
+    }
     const path = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 42), new THREE.MeshLambertMaterial({ color: 0xb98a50 }));
     path.rotation.x = -Math.PI / 2;
     path.position.set(0, -0.105, -8);
