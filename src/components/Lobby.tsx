@@ -143,12 +143,18 @@ export function Lobby({ onJoin }: Props) {
         <div className="text-[10px] font-bold text-yellow-200">{googleAccount ? 'GOOGLE ACCOUNT CONNECTED' : 'GUEST FARMER'}</div>
       </div>
         <div className="text-left mb-4 max-w-xl rounded-[2rem] border border-white/55 bg-[#174b3b]/65 backdrop-blur-xl px-6 py-5 md:px-8 md:py-7 shadow-[0_24px_70px_rgba(17,65,43,.25)]">
-          <h1 className="text-5xl md:text-7xl font-black text-white tracking-tight drop-shadow-[0_5px_0_rgba(25,91,53,.75)]" style={{ textShadow: '0 4px 0 #166534, 0 0 40px rgba(74,222,128,0.5)' }}>
-            🌱 BloomGrow.io
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-amber-100/50 bg-amber-50/20 px-3 py-1.5 text-[10px] font-black uppercase tracking-[.28em] text-amber-50 shadow-lg backdrop-blur-md">
+            <span>✦</span> Welcome to the Bloom Valley <span>✦</span>
+          </div>
+          <h1 className="text-5xl md:text-7xl lg:text-8xl font-black text-white tracking-tight drop-shadow-[0_6px_0_rgba(25,91,53,.72)]" style={{ textShadow: '0 5px 0 #166534, 0 0 45px rgba(255,255,255,.35)' }}>
+            BloomGrow<span className="text-amber-200">.</span>
           </h1>
-          <div className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/40 border border-green-400/40">
-            <span className="w-2.5 h-2.5 rounded-full bg-green-400 animate-pulse" />
-            <span className="text-green-300 font-bold text-sm">{online} Players Online</span>
+          <p className="mt-2 max-w-lg text-sm md:text-lg font-semibold leading-relaxed text-white/90 drop-shadow-[0_2px_5px_rgba(20,65,42,.8)]">
+            Plant a little dream. Grow a legendary garden. Make memories with friends.
+          </p>
+          <div className="mt-4 inline-flex items-center gap-2 rounded-full border border-emerald-100/40 bg-[#123d31]/65 px-4 py-2 shadow-lg backdrop-blur-md">
+            <span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-lime-300 opacity-70" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-lime-300" /></span>
+            <span className="text-lime-100 font-extrabold text-sm">{online.toLocaleString()} FARMERS ONLINE</span>
           </div>
         </div>
 
@@ -167,7 +173,7 @@ export function Lobby({ onJoin }: Props) {
           {googleError && <div className="text-red-300 text-xs font-semibold mt-1">{googleError}</div>}
 
           <div className="grid grid-cols-1 gap-2 mt-3">
-            <button onClick={() => { const code = makeRoomCode(); setNewRoomCode(code); startPlay('quick', code); }} className={`${btn} bg-gradient-to-b from-lime-400 via-green-500 to-emerald-600 border-green-900 text-2xl py-5 shadow-[0_8px_30px_rgba(34,197,94,0.35)]`}>
+            <button onClick={() => { const code = makeRoomCode(); setNewRoomCode(code); startPlay('quick', code); }} className={`${btn} bg-gradient-to-b from-lime-400 via-green-500 to-emerald-600 border-green-900 text-2xl py-5 rounded-2xl border-b-[5px] shadow-[0_12px_32px_rgba(34,197,94,0.38)] hover:shadow-[0_16px_40px_rgba(74,222,128,0.5)] hover:scale-[1.015]`}>
               ▶ PLAY
               <span className="block text-xs font-bold text-green-50/90 mt-1 tracking-wider">JUMP INTO YOUR GARDEN</span>
             </button>
@@ -182,7 +188,7 @@ export function Lobby({ onJoin }: Props) {
               </div>
             </div>
             <div className="rounded-xl bg-black/20 border border-white/15 p-3 rounded-2xl">
-              <div className="text-white/80 font-bold text-sm mb-2">🏠 Create Friend Server</div>
+              <div className="text-white/80 font-bold text-sm mb-2">🏡 YOUR PRIVATE GARDEN SERVER</div>
               <div className="flex items-center gap-2 mb-2">
                 <span className="px-3 py-1.5 rounded-lg bg-yellow-400/20 border border-yellow-400/50 text-yellow-300 font-mono font-extrabold tracking-widest">{newRoomCode}</span>
                 <button onClick={() => copy(newRoomCode, 'code')} className="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">
@@ -194,7 +200,7 @@ export function Lobby({ onJoin }: Props) {
               </div>
               <label className="flex items-center gap-2 text-white/70 text-xs font-semibold cursor-pointer mb-2.5">
                 <input type="checkbox" checked={newRoomPublic} onChange={(e) => setNewRoomPublic(e.target.checked)} className="accent-green-400" />
-                Public (shows in server browser)
+                Let other farmers discover this server
               </label>
               <button onClick={() => startPlay('create', newRoomCode, newRoomPublic)} className={`${btn} bg-sky-500 border-sky-700 text-sm`}>
                 Create & Play
@@ -392,6 +398,36 @@ function LobbyCharacter() {
       petal.position.set((Math.random() - 0.5) * 34, 1.4 + Math.random() * 5.5, -20 + Math.random() * 28);
       scene.add(petal);
     }
+    // Distant rolling hills, soft clouds and a warm sun give the lobby a full world horizon.
+    const hillMats = [0x83c879, 0x6db66c, 0x9acb80].map((color) => new THREE.MeshLambertMaterial({ color }));
+    for (let h = 0; h < 9; h++) {
+      const hill = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), hillMats[h % hillMats.length]);
+      const side = h % 2 === 0 ? -1 : 1;
+      hill.scale.set(5.5 + (h % 3) * 1.8, 2.5 + (h % 2), 2.2);
+      hill.position.set(side * (13 + (h % 3) * 3), 0.35, -29 + Math.floor(h / 2) * 2.8);
+      scene.add(hill);
+    }
+    const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.82 });
+    const clouds: THREE.Group[] = [];
+    for (let c = 0; c < 6; c++) {
+      const cloud = new THREE.Group();
+      for (let puff = 0; puff < 5; puff++) {
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), cloudMat);
+        ball.scale.set(1.15 + Math.random() * 0.65, 0.55 + Math.random() * 0.25, 0.48);
+        ball.position.set((puff - 2) * 0.85, Math.sin(puff) * 0.2, 0);
+        cloud.add(ball);
+      }
+      cloud.position.set(-22 + c * 8.5, 11 + (c % 3) * 2.2, -25 - (c % 2) * 8);
+      clouds.push(cloud);
+      scene.add(cloud);
+    }
+    const sun = new THREE.Mesh(new THREE.SphereGeometry(2.2, 20, 16), new THREE.MeshBasicMaterial({ color: 0xfff1b8 }));
+    sun.position.set(-17, 15, -34);
+    scene.add(sun);
+    const sunGlow = new THREE.PointLight(0xffdfa0, 1.15, 42);
+    sunGlow.position.copy(sun.position);
+    scene.add(sunGlow);
+
     const path = new THREE.Mesh(new THREE.PlaneGeometry(3.5, 42), new THREE.MeshLambertMaterial({ color: 0xb98a50 }));
     path.rotation.x = -Math.PI / 2;
     path.position.set(0, -0.105, -8);
@@ -441,7 +477,13 @@ function LobbyCharacter() {
     let disposed = false;
     const animate = () => {
       if (disposed) return;
-      grp.rotation.y = Math.sin(performance.now() * 0.00035) * 0.08;
+      const now = performance.now();
+      grp.rotation.y = Math.sin(now * 0.00035) * 0.08;
+      grp.position.y = Math.sin(now * 0.0018) * 0.045;
+      clouds.forEach((cloud, index) => {
+        cloud.position.x += 0.0015 + index * 0.00008;
+        if (cloud.position.x > 27) cloud.position.x = -27;
+      });
       renderer.render(scene, camera);
       raf = requestAnimationFrame(animate);
     };
