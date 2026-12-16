@@ -212,8 +212,8 @@ export class GameEngine {
 
   private buildGround() {
     // Procedural natural surfaces: mottled grass, worn stone paving, and fine beach sand.
-    const grassTexture = makeNoiseTexture('#4f8b3e', '#b1c98a', 18);
-    const pathTexture = makeNoiseTexture('#aaa79c', '#555b5a', 13);
+    const grassTexture = makeNoiseTexture('#55a83f', '#b9dc79', 10);
+    const pathTexture = makeNoiseTexture('#c8c7bb', '#8e9388', 8);
     const sandTexture = makeNoiseTexture('#d9c58f', '#927b55', 9);
     this.oceanMaterial = new THREE.MeshStandardMaterial({
       color: 0x2796c7, roughness: 0.3, metalness: 0.05,
@@ -679,72 +679,123 @@ export class GameEngine {
   }
 
   private buildShops() {
-    const wood = new THREE.MeshStandardMaterial({ color: 0x8b5a35, roughness: 0.92 });
-    const trim = new THREE.MeshStandardMaterial({ color: 0xffe3ad, roughness: 0.86 });
-    const roofTrim = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.82 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x9a5a2b, roughness: 0.9 });
+    const darkWood = new THREE.MeshStandardMaterial({ color: 0x633718, roughness: 0.95 });
+    const cream = new THREE.MeshStandardMaterial({ color: 0xfff0cf, roughness: 0.86 });
+    const white = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.84 });
+    const fruitColors = [0xff3d35, 0xffc928, 0x31c96b, 0x8b54df, 0xff7b24, 0x42c8f5];
 
     for (const shop of SHOPS) {
       const grp = new THREE.Group();
-      const colorMat = new THREE.MeshStandardMaterial({ color: shop.color, roughness: 0.84 });
-      const darkColor = new THREE.MeshStandardMaterial({ color: new THREE.Color(shop.color).multiplyScalar(0.72), roughness: 0.88 });
+      const colorMat = new THREE.MeshStandardMaterial({ color: shop.color, roughness: 0.82 });
+      const darkColor = new THREE.MeshStandardMaterial({ color: new THREE.Color(shop.color).multiplyScalar(0.72), roughness: 0.9 });
 
-      const foundation = new THREE.Mesh(new THREE.BoxGeometry(8.8, 0.42, 7.4), trim);
+      const foundation = new THREE.Mesh(new THREE.BoxGeometry(9.3, 0.42, 8.0), cream);
       foundation.position.y = 1.02;
       foundation.receiveShadow = true;
       grp.add(foundation);
 
-      // Open-front kiosk with colorful side panels, timber posts, and a bold roof.
-      const back = new THREE.Mesh(new THREE.BoxGeometry(8.2, 3.2, 0.35), wood);
-      back.position.set(0, 2.85, -3.25);
+      // Warm wooden market stall with an open front, like the Growden reference.
+      const back = new THREE.Mesh(new THREE.BoxGeometry(8.7, 3.7, 0.38), wood);
+      back.position.set(0, 2.95, -3.55);
       back.castShadow = true;
       grp.add(back);
-      for (const x of [-4.0, 4.0]) {
-        const side = new THREE.Mesh(new THREE.BoxGeometry(0.34, 3.2, 6.4), darkColor);
-        side.position.set(x, 2.85, -0.05);
+      const innerWall = new THREE.Mesh(new THREE.BoxGeometry(8.25, 3.25, 0.08), cream);
+      innerWall.position.set(0, 3.0, -3.31);
+      grp.add(innerWall);
+
+      for (const x of [-4.25, 4.25]) {
+        const side = new THREE.Mesh(new THREE.BoxGeometry(0.42, 3.55, 7.0), darkColor);
+        side.position.set(x, 2.85, -0.1);
         side.castShadow = true;
         grp.add(side);
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, 4.2, 0.34), wood);
-        post.position.set(x, 3.0, 3.05);
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.38, 4.15, 0.38), wood);
+        post.position.set(x, 3.0, 3.25);
         post.castShadow = true;
         grp.add(post);
       }
-      const roof = new THREE.Mesh(new THREE.BoxGeometry(9.4, 0.55, 8.2), colorMat);
-      roof.position.set(0, 5.05, -0.1);
+
+      // Flat market roof and the bold alternating striped awning.
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.48, 8.3), darkColor);
+      roof.position.set(0, 5.0, -0.05);
       roof.castShadow = true;
       grp.add(roof);
-      // Two sloped roof faces turn the flat kiosk canopy into a small country-market roof.
-      const roofFaceFront = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.24, 4.75), colorMat);
-      roofFaceFront.position.set(0, 5.72, 2.05);
-      roofFaceFront.rotation.x = 0.34;
-      roofFaceFront.castShadow = true;
-      grp.add(roofFaceFront);
-      const roofFaceBack = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.24, 4.75), colorMat);
-      roofFaceBack.position.set(0, 5.72, -2.25);
-      roofFaceBack.rotation.x = -0.34;
-      roofFaceBack.castShadow = true;
-      grp.add(roofFaceBack);
-      const ridge = new THREE.Mesh(new THREE.BoxGeometry(9.95, 0.22, 0.24), roofTrim);
-      ridge.position.set(0, 6.52, -0.08);
-      ridge.castShadow = true;
-      grp.add(ridge);
-      const roofFront = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.2, 0.3), roofTrim);
-      roofFront.position.set(0, 4.72, 3.85);
-      grp.add(roofFront);
+      for (let n = 0; n < 8; n++) {
+        const stripe = new THREE.Mesh(
+          new THREE.BoxGeometry(1.22, 0.22, 2.35),
+          n % 2 === 0 ? colorMat : white
+        );
+        stripe.position.set(-4.27 + n * 1.22, 5.12, 3.0);
+        stripe.castShadow = true;
+        grp.add(stripe);
+        const valance = new THREE.Mesh(
+          new THREE.BoxGeometry(1.22, 0.72, 0.18),
+          n % 2 === 0 ? colorMat : white
+        );
+        valance.position.set(-4.27 + n * 1.22, 4.72, 4.12);
+        grp.add(valance);
+      }
+      const canopyTop = new THREE.Mesh(new THREE.BoxGeometry(9.9, 0.18, 2.5), colorMat);
+      canopyTop.position.set(0, 5.28, 3.0);
+      grp.add(canopyTop);
 
-      const counter = new THREE.Mesh(new THREE.BoxGeometry(7.2, 1.0, 1.0), trim);
-      counter.position.set(0, 1.85, 2.65);
-      counter.castShadow = true;
-      grp.add(counter);
-      const counterFront = new THREE.Mesh(new THREE.BoxGeometry(7.25, 0.62, 0.12), colorMat);
-      counterFront.position.set(0, 1.82, 3.18);
-      grp.add(counterFront);
+      // Large wooden shop sign mounted above the awning.
+      const signFrame = new THREE.Mesh(new THREE.BoxGeometry(7.0, 1.7, 0.42), darkWood);
+      signFrame.position.set(0, 6.55, -0.05);
+      signFrame.castShadow = true;
+      grp.add(signFrame);
+      const signFace = new THREE.Mesh(new THREE.BoxGeometry(6.65, 1.38, 0.12), cream);
+      signFace.position.set(0, 6.55, 0.19);
+      grp.add(signFace);
+      const signTop = new THREE.Mesh(new THREE.BoxGeometry(7.15, 0.16, 0.48), wood);
+      signTop.position.set(0, 7.42, -0.05);
+      grp.add(signTop);
 
-      // Decorative product crates make the stalls recognizable at a distance.
-      for (let n = 0; n < 3; n++) {
-        const crate = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.7, 0.75), n % 2 ? trim : colorMat);
-        crate.position.set(-2.45 + n * 2.45, 2.65, 0.8);
+      // Chunky wooden counter, pale stone top, and colorful produce display.
+      const counterBody = new THREE.Mesh(new THREE.BoxGeometry(7.7, 1.15, 1.25), wood);
+      counterBody.position.set(0, 1.78, 2.6);
+      counterBody.castShadow = true;
+      grp.add(counterBody);
+      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(8.0, 0.2, 1.5), cream);
+      counterTop.position.set(0, 2.46, 2.55);
+      counterTop.castShadow = true;
+      grp.add(counterTop);
+      for (let n = 0; n < 4; n++) {
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.72, 0.08), darkWood);
+        panel.position.set(-2.55 + n * 1.7, 1.78, 3.24);
+        grp.add(panel);
+      }
+
+      // Shelves and garden tools make each stall feel like a real little shop.
+      for (const y of [3.15, 4.0]) {
+        const shelf = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.14, 0.55), wood);
+        shelf.position.set(-2.2, y, -2.95);
+        grp.add(shelf);
+      }
+      for (let n = 0; n < 5; n++) {
+        const jar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.38, 0.5 + (n % 2) * 0.22, 0.38),
+          new THREE.MeshStandardMaterial({ color: fruitColors[(n + (shop.id === 'seed' ? 1 : 0)) % fruitColors.length], roughness: 0.55 })
+        );
+        jar.position.set(-3.3 + n * 0.55, 3.5, -2.78);
+        grp.add(jar);
+      }
+
+      // Display bins with bright oversized fruit, seeds, or gear.
+      for (let n = 0; n < 4; n++) {
+        const crate = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.62, 1.0), n % 2 ? wood : darkColor);
+        crate.position.set(-2.8 + n * 1.85, 2.9, 0.65);
         crate.castShadow = true;
         grp.add(crate);
+        for (let f = 0; f < 3; f++) {
+          const produce = new THREE.Mesh(
+            new THREE.SphereGeometry(0.28, 9, 8),
+            new THREE.MeshStandardMaterial({ color: fruitColors[(n * 2 + f) % fruitColors.length], roughness: 0.58 })
+          );
+          produce.position.set(-3.25 + n * 1.85 + f * 0.42, 3.38 + (f % 2) * 0.08, 0.65 + (f % 2) * 0.16);
+          produce.castShadow = true;
+          grp.add(produce);
+        }
       }
 
       grp.position.set(shop.pos[0], 0, shop.pos[1]);
@@ -752,13 +803,13 @@ export class GameEngine {
 
       const npc = { ...shop, pos: [shop.pos[0], shop.pos[1] + 3.7] as [number, number] };
       this.buildShopkeeper(npc);
-      this.makeTextSprite(`${shop.emoji} ${shop.name}`, '#ffffff', 48, '#26354a').then((sp) => {
-        sp.position.set(shop.pos[0], 7.0, shop.pos[1] - 0.1);
-        sp.scale.set(6.8, 1.25, 1);
+      this.makeTextSprite(shop.name, '#8b4b1f', 46, '#fff4d9').then((sp) => {
+        sp.position.set(shop.pos[0], 6.55, shop.pos[1] + 0.2);
+        sp.scale.set(5.8, 1.05, 1);
         this.scene.add(sp);
       });
 
-      const lamp = new THREE.PointLight(shop.color, 0.45, 10);
+      const lamp = new THREE.PointLight(shop.color, 0.35, 9);
       lamp.position.set(shop.pos[0], 5.4, shop.pos[1] + 1.5);
       this.scene.add(lamp);
     }
