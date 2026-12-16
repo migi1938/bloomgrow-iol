@@ -263,6 +263,85 @@ export class GameEngine {
       this.scene.add(curb);
     }
 
+    // Grand BloomGrow entrance arch frames the market boulevard.
+    const archWood = new THREE.MeshStandardMaterial({ color: 0x754321, roughness: 0.88 });
+    const archTrim = new THREE.MeshStandardMaterial({ color: 0xe5b96f, roughness: 0.72 });
+    for (const x of [-11.4, 11.4]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.9, 8.2, 0.9), archWood);
+      post.position.set(x, 4.9, -34);
+      post.castShadow = true;
+      post.receiveShadow = true;
+      this.scene.add(post);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.38, 1.35), archTrim);
+      cap.position.set(x, 9.05, -34);
+      cap.castShadow = true;
+      this.scene.add(cap);
+      const lantern = new THREE.Group();
+      const glow = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.72, 0.55), new THREE.MeshStandardMaterial({ color: 0xffe6a3, emissive: 0xffb43b, emissiveIntensity: 0.7 }));
+      glow.position.y = 0.15;
+      lantern.add(glow);
+      const roof = new THREE.Mesh(new THREE.ConeGeometry(0.52, 0.42, 4), archWood);
+      roof.position.y = 0.72;
+      roof.rotation.y = Math.PI / 4;
+      lantern.add(roof);
+      lantern.position.set(x, 7.3, -33.3);
+      this.scene.add(lantern);
+      const light = new THREE.PointLight(0xffc76b, 0.55, 8);
+      light.position.set(x, 7.5, -32.8);
+      this.scene.add(light);
+    }
+    const archBeam = new THREE.Mesh(new THREE.BoxGeometry(24.0, 1.0, 1.1), archWood);
+    archBeam.position.set(0, 9.0, -34);
+    archBeam.castShadow = true;
+    this.scene.add(archBeam);
+    const archFace = new THREE.Mesh(new THREE.BoxGeometry(17.5, 2.25, 0.22), archTrim);
+    archFace.position.set(0, 9.0, -33.38);
+    this.scene.add(archFace);
+    this.makeTextSprite('BloomGrow', '#754321', 64, '#fff7df').then((sign) => {
+      sign.position.set(0, 9.0, -33.2);
+      sign.scale.set(8.2, 1.15, 1);
+      this.scene.add(sign);
+    });
+
+    // Colorful flower borders and warm path lanterns make the central route feel alive.
+    const flowerColors = [0xff6fae, 0xffd45e, 0xffffff, 0xb99aff];
+    for (let side of [-1, 1]) {
+      for (let n = 0; n < 7; n++) {
+        const x = side * 13.1;
+        const z = -26 + n * 8.2;
+        const bed = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.32, 5.2), new THREE.MeshStandardMaterial({ color: 0x65452b, roughness: 1 }));
+        bed.position.set(x, 1.0, z);
+        bed.castShadow = true;
+        bed.receiveShadow = true;
+        this.scene.add(bed);
+        for (let f = 0; f < 9; f++) {
+          const flower = new THREE.Group();
+          const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.55, 5), new THREE.MeshStandardMaterial({ color: 0x397b3b }));
+          stem.position.y = 0.35;
+          flower.add(stem);
+          const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.18, 7, 6), new THREE.MeshStandardMaterial({ color: flowerColors[(f + n) % flowerColors.length], roughness: 0.75 }));
+          bloom.position.y = 0.68;
+          flower.add(bloom);
+          flower.position.set(x + (Math.random() - 0.5) * 1.8, 1.15, z + (Math.random() - 0.5) * 4.2);
+          this.scene.add(flower);
+        }
+      }
+    }
+    for (let z = -25; z <= 25; z += 12.5) {
+      for (const x of [-9.2, 9.2]) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 3.4, 8), archWood);
+        pole.position.set(x, 2.7, z);
+        pole.castShadow = true;
+        this.scene.add(pole);
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffedbd, emissive: 0xffc45a, emissiveIntensity: 0.8 }));
+        lamp.position.set(x, 4.45, z);
+        this.scene.add(lamp);
+        const light = new THREE.PointLight(0xffd28a, 0.28, 7);
+        light.position.set(x, 4.4, z);
+        this.scene.add(light);
+      }
+    }
+
     // Border trees and simple low-poly landscaping stay clear of the four yards and center lane.
     for (let i = 0; i < 20; i++) {
       const tree = this.makeTree();
