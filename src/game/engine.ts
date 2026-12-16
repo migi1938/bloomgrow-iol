@@ -899,7 +899,7 @@ export class GameEngine {
     const shirt = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x22d3ee });
     const pants = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0x1e3a5f });
 
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1.2, 0.6), shirt);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.14, 1.2, 0.64), shirt);
     body.position.y = 1.4;
     body.castShadow = true;
     body.receiveShadow = true;
@@ -933,17 +933,17 @@ export class GameEngine {
     hair.castShadow = true;
     head.add(hair);
 
-    this.armL = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1, 0.3), skin);
-    this.armL.position.set(-0.65, 1.5, 0);
+    this.armL = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1, 0.34), skin);
+    this.armL.position.set(-0.72, 1.5, 0);
     this.armL.geometry.translate(0, -0.35, 0);
     grp.add(this.armL);
-    this.armR = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1, 0.3), skin);
-    this.armR.position.set(0.65, 1.5, 0);
+    this.armR = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1, 0.34), skin);
+    this.armR.position.set(0.72, 1.5, 0);
     this.armR.geometry.translate(0, -0.35, 0);
     grp.add(this.armR);
 
-    this.legL = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 0.35), pants);
-    this.legL.position.set(-0.25, 0.9, 0);
+    this.legL = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.9, 0.38), pants);
+    this.legL.position.set(-0.28, 0.9, 0);
     this.legL.geometry.translate(0, -0.35, 0);
     grp.add(this.legL);
     const shoeMat = new THREE.MeshStandardMaterial({ color: 0x202b38, roughness: 0.72 });
@@ -951,8 +951,8 @@ export class GameEngine {
     shoeL.position.set(0, -0.72, 0.09);
     shoeL.castShadow = true;
     this.legL.add(shoeL);
-    this.legR = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.9, 0.35), pants);
-    this.legR.position.set(0.25, 0.9, 0);
+    this.legR = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.9, 0.38), pants);
+    this.legR.position.set(0.28, 0.9, 0);
     this.legR.geometry.translate(0, -0.35, 0);
     grp.add(this.legR);
     const shoeR = shoeL.clone();
