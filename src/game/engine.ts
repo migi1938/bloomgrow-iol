@@ -211,9 +211,10 @@ export class GameEngine {
   }
 
   private buildGround() {
-    const grassTexture = makeStudTexture('#65bd4b', '#82d76a');
-    const pathTexture = makeStudTexture('#2878c8', '#55a2ee');
-    const sandTexture = makeNoiseTexture('#d7c58f', '#a28c5d', 5);
+    // Procedural natural surfaces: mottled grass, worn stone paving, and fine beach sand.
+    const grassTexture = makeNoiseTexture('#4f8b3e', '#b1c98a', 18);
+    const pathTexture = makeNoiseTexture('#aaa79c', '#555b5a', 13);
+    const sandTexture = makeNoiseTexture('#d9c58f', '#927b55', 9);
     this.oceanMaterial = new THREE.MeshStandardMaterial({
       color: 0x2796c7, roughness: 0.3, metalness: 0.05,
       emissive: 0x062b3a, emissiveIntensity: 0.08,
@@ -227,7 +228,7 @@ export class GameEngine {
     // A clean, square 120 x 120 Roblox-style grass island.
     const grass = new THREE.Mesh(
       new THREE.BoxGeometry(120, 1, 120),
-      new THREE.MeshStandardMaterial({ color: 0x8bdc65, map: grassTexture, roughness: 1 })
+      new THREE.MeshStandardMaterial({ color: 0xc0d9a0, map: grassTexture, roughness: 1 })
     );
     grass.position.y = 0.4;
     grass.receiveShadow = true;
@@ -246,7 +247,7 @@ export class GameEngine {
     // One straight, continuous blue-tiled boulevard from the south entrance to the shops.
     const walkway = new THREE.Mesh(
       new THREE.BoxGeometry(20, 0.18, 112),
-      new THREE.MeshStandardMaterial({ color: 0x438fe0, map: pathTexture, roughness: 0.78 })
+      new THREE.MeshStandardMaterial({ color: 0xc0bdb2, map: pathTexture, roughness: 0.96 })
     );
     walkway.position.set(0, 1.0, 0);
     walkway.receiveShadow = true;
@@ -254,7 +255,7 @@ export class GameEngine {
     this.scene.add(walkway);
 
     // Blue curb strips frame the path without narrowing or obstructing it.
-    const curbMat = new THREE.MeshStandardMaterial({ color: 0x174f98, roughness: 0.82 });
+    const curbMat = new THREE.MeshStandardMaterial({ color: 0x77766e, roughness: 0.96 });
     for (const x of [-10.15, 10.15]) {
       const curb = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.22, 112), curbMat);
       curb.position.set(x, 1.02, 0);
@@ -285,6 +286,52 @@ export class GameEngine {
       bush.scale.set(1.25, 0.85, 1);
       bush.castShadow = true;
       this.scene.add(bush);
+    }
+
+    // Natural stone outcrops and small flower beds soften the island's hard square edges.
+    const rockMat = new THREE.MeshStandardMaterial({ color: 0x777b70, roughness: 1, flatShading: true });
+    const mossMat = new THREE.MeshStandardMaterial({ color: 0x587d43, roughness: 1 });
+    for (let i = 0; i < 24; i++) {
+      const side = i % 4;
+      const along = -43 + Math.floor(i / 4) * 17;
+      const x = side < 2 ? (side === 0 ? -46 : 46) : along;
+      const z = side >= 2 ? (side === 2 ? -46 : 46) : along;
+      const rock = new THREE.Mesh(new THREE.IcosahedronGeometry(0.65 + (i % 3) * 0.28, 1), rockMat);
+      rock.position.set(x, 0.95, z);
+      rock.scale.set(1.25, 0.72 + (i % 2) * 0.2, 0.9);
+      rock.rotation.set(i * 0.31, i * 0.7, i * 0.19);
+      rock.castShadow = true;
+      rock.receiveShadow = true;
+      this.scene.add(rock);
+      const moss = new THREE.Mesh(new THREE.SphereGeometry(0.42, 7, 6), mossMat);
+      moss.position.set(x + 0.45, 1.02, z + 0.35);
+      moss.scale.set(1.2, 0.45, 0.9);
+      this.scene.add(moss);
+    }
+
+    const grassBladeMat = new THREE.MeshStandardMaterial({ color: 0x477c39, roughness: 1, side: THREE.DoubleSide });
+    const flowerMats = [0xffe6a6, 0xffb8c9, 0xffffff, 0xd9c3ff].map((color) =>
+      new THREE.MeshStandardMaterial({ color, roughness: 0.82, side: THREE.DoubleSide })
+    );
+    for (let i = 0; i < 52; i++) {
+      const side = i % 4;
+      const along = -43 + Math.floor(i / 4) * 6.6;
+      const x = side < 2 ? (side === 0 ? -42 : 42) : along;
+      const z = side >= 2 ? (side === 2 ? -42 : 42) : along;
+      const patch = new THREE.Group();
+      for (let blade = 0; blade < 4; blade++) {
+        const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.65 + Math.random() * 0.35, 4), grassBladeMat);
+        tuft.position.set((Math.random() - 0.5) * 0.55, 0.28, (Math.random() - 0.5) * 0.55);
+        tuft.rotation.z = (Math.random() - 0.5) * 0.55;
+        patch.add(tuft);
+      }
+      if (i % 2 === 0) {
+        const flower = new THREE.Mesh(new THREE.SphereGeometry(0.13, 7, 6), flowerMats[i % flowerMats.length]);
+        flower.position.set(0.22, 0.52, 0.12);
+        patch.add(flower);
+      }
+      patch.position.set(x + (Math.random() - 0.5) * 2, 0.93, z + (Math.random() - 0.5) * 2);
+      this.scene.add(patch);
     }
 
     // Decorative lamps along the outer edges, never in the center walkway.
@@ -764,10 +811,11 @@ export class GameEngine {
   private buildSkyDecor() {
     for (let i = 0; i < 8; i++) {
       const cloud = new THREE.Group();
-      const mat = new THREE.MeshStandardMaterial({ roughness: 0.88, color: 0xffffff });
-      for (let j = 0; j < 4; j++) {
-        const puff = new THREE.Mesh(new THREE.BoxGeometry(2.5 + Math.random() * 2, 1.3 + Math.random() * 0.6, 2 + Math.random()), mat);
-        puff.position.set(j * 2 - 3, Math.random() * 0.4, Math.random() * 1.2 - 0.6);
+      const mat = new THREE.MeshStandardMaterial({ roughness: 1, color: 0xffffff });
+      for (let j = 0; j < 5; j++) {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(1.25 + Math.random() * 0.85, 12, 9), mat);
+        puff.position.set(j * 1.65 - 3.3, Math.random() * 0.45, Math.random() * 1.1 - 0.55);
+        puff.scale.set(1.35, 0.72 + Math.random() * 0.2, 1);
         cloud.add(puff);
       }
       cloud.position.set(Math.random() * 90 - 45, 16 + Math.random() * 8, Math.random() * 90 - 45);
