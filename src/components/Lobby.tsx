@@ -99,12 +99,17 @@ export function Lobby({ onJoin }: Props) {
   const btn = 'w-full py-3 rounded-xl font-extrabold text-white shadow-lg border-b-4 active:translate-y-0.5 transition-all hover:brightness-110 cursor-pointer';
 
   return (
-    <div className="absolute inset-0 z-40 overflow-y-auto" style={{ background: '#55c8f5' }}>
+    <div className="absolute inset-0 z-40 overflow-y-auto bg-[#87d8f4]">
+      <div className="fixed inset-0 pointer-events-none overflow-hidden bg-[radial-gradient(ellipse_at_50%_5%,rgba(255,255,255,.82),transparent_42%),linear-gradient(180deg,#91ddf7_0%,#c7eddb_52%,#7fbd65_100%)]">
+        <div className="absolute -top-36 left-[12%] h-96 w-96 rounded-full bg-white/35 blur-3xl" />
+        <div className="absolute top-1/3 right-[-8rem] h-[28rem] w-[28rem] rounded-full bg-pink-200/40 blur-3xl" />
+        <div className="absolute bottom-[-12rem] left-[-5rem] h-[30rem] w-[30rem] rounded-full bg-lime-200/35 blur-3xl" />
+      </div>
       <LobbyCharacter />
 
       {/* Premium quick-navigation bar: every tile opens the existing working lobby section. */}
       <header className="absolute top-0 left-0 right-0 z-30 px-3 pt-3 md:px-6 md:pt-5 pointer-events-none">
-        <div className="mx-auto max-w-7xl flex items-center justify-between gap-3 rounded-2xl border border-white/30 bg-slate-950/55 px-3 py-2.5 md:px-5 shadow-[0_12px_45px_rgba(2,20,12,0.35)] backdrop-blur-xl pointer-events-auto">
+        <div className="mx-auto max-w-7xl flex items-center justify-between gap-3 rounded-[1.4rem] border border-white/50 bg-[#173c35]/80 px-3 py-2.5 md:px-5 shadow-[0_18px_55px_rgba(18,64,45,.28)] backdrop-blur-2xl pointer-events-auto">
           <button onClick={() => setTab(null)} className="group flex items-center gap-2.5 text-left cursor-pointer" title="Back to BloomGrow lobby">
             <span className="grid h-10 w-10 place-items-center rounded-xl border border-lime-200/50 bg-gradient-to-br from-lime-300 to-emerald-600 text-2xl shadow-lg transition-transform group-hover:rotate-[-8deg] group-hover:scale-110">🌱</span>
             <span>
@@ -131,14 +136,14 @@ export function Lobby({ onJoin }: Props) {
         </div>
       </header>
 
-      <div className="relative z-10 min-h-full flex flex-col items-start justify-between py-20 px-4 md:px-7">
-      <div className="absolute right-4 top-20 z-20 rounded-2xl border-2 border-white/50 bg-sky-800/75 px-4 py-2 text-right shadow-xl backdrop-blur-sm">
+      <div className="relative z-10 min-h-full flex flex-col md:flex-row items-stretch md:items-end justify-between gap-8 py-24 pb-8 px-4 md:px-10 lg:px-16">
+      <div className="absolute right-4 top-20 z-20 rounded-2xl border border-white/60 bg-[#173c35]/75 px-4 py-2.5 text-right shadow-[0_12px_35px_rgba(18,64,45,.25)] backdrop-blur-xl">
         <div className="text-[10px] font-black uppercase tracking-widest text-sky-100">Your Farmer</div>
         <div className="text-base font-black text-white">{name || store.state.name}</div>
         <div className="text-[10px] font-bold text-yellow-200">{googleAccount ? 'GOOGLE ACCOUNT CONNECTED' : 'GUEST FARMER'}</div>
       </div>
-        <div className="text-left mb-4 rounded-2xl border-2 border-white/60 bg-sky-700/55 backdrop-blur-sm px-5 py-3 shadow-xl">
-          <h1 className="text-5xl md:text-6xl font-black text-white tracking-tight" style={{ textShadow: '0 4px 0 #166534, 0 0 40px rgba(74,222,128,0.5)' }}>
+        <div className="text-left mb-4 max-w-xl rounded-[2rem] border border-white/55 bg-[#174b3b]/65 backdrop-blur-xl px-6 py-5 md:px-8 md:py-7 shadow-[0_24px_70px_rgba(17,65,43,.25)]">
+          <h1 className="text-5xl md:text-7xl font-black text-white tracking-tight drop-shadow-[0_5px_0_rgba(25,91,53,.75)]" style={{ textShadow: '0 4px 0 #166534, 0 0 40px rgba(74,222,128,0.5)' }}>
             🌱 BloomGrow.io
           </h1>
           <div className="mt-3 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/40 border border-green-400/40">
@@ -147,13 +152,13 @@ export function Lobby({ onJoin }: Props) {
           </div>
         </div>
 
-        <div className="w-full max-w-[440px] bg-amber-950/75 backdrop-blur-md rounded-2xl border-4 border-amber-700/80 p-4 shadow-2xl">
+        <div className="w-full max-w-[460px] self-center md:self-end bg-[#173b32]/85 backdrop-blur-2xl rounded-[2rem] border border-white/30 p-5 md:p-6 shadow-[0_28px_85px_rgba(12,47,35,.42)] ring-1 ring-black/10">
           <label className="text-white/70 text-xs font-bold uppercase tracking-wider">Username</label>
           <input
             value={name}
             onChange={(e) => { setName(e.target.value.slice(0, 14)); setNameError(''); }}
             placeholder="Enter farmer name..."
-            className="w-full mt-1 px-3 py-2.5 rounded-xl bg-black/50 border-2 border-white/20 text-white font-bold text-center outline-none focus:border-green-400"
+            className="w-full mt-1 px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white font-bold text-center outline-none focus:border-lime-300 focus:bg-white/15 placeholder:text-white/45"
           />
           {nameError && <div className="text-red-400 text-xs font-bold mt-1">{nameError}</div>}
           <button onClick={() => void handleGoogleSignIn()} className="w-full mt-2 py-2 rounded-lg bg-white text-slate-800 font-extrabold text-sm hover:bg-slate-100 cursor-pointer">
@@ -167,16 +172,16 @@ export function Lobby({ onJoin }: Props) {
               <span className="block text-xs font-bold text-green-50/90 mt-1 tracking-wider">JUMP INTO YOUR GARDEN</span>
             </button>
             <div className="grid grid-cols-2 gap-2">
-              <div className="rounded-xl bg-black/35 border border-yellow-300/25 p-2.5 text-center">
+              <div className="rounded-xl bg-white/10 border border-yellow-200/25 p-2.5 text-center">
                 <div className="text-yellow-300 text-xs font-bold uppercase">Coins</div>
                 <div className="text-white text-xl font-extrabold">🪙 {store.state.coins}</div>
               </div>
-              <div className="rounded-xl bg-black/35 border border-pink-300/25 p-2.5 text-center">
+              <div className="rounded-xl bg-white/10 border border-pink-200/25 p-2.5 text-center">
                 <div className="text-pink-300 text-xs font-bold uppercase">Gems</div>
                 <div className="text-white text-xl font-extrabold">💎 {store.state.gems}</div>
               </div>
             </div>
-            <div className="rounded-xl bg-black/30 border border-white/15 p-3">
+            <div className="rounded-xl bg-black/20 border border-white/15 p-3 rounded-2xl">
               <div className="text-white/80 font-bold text-sm mb-2">🏠 Create Friend Server</div>
               <div className="flex items-center gap-2 mb-2">
                 <span className="px-3 py-1.5 rounded-lg bg-yellow-400/20 border border-yellow-400/50 text-yellow-300 font-mono font-extrabold tracking-widest">{newRoomCode}</span>
@@ -200,7 +205,7 @@ export function Lobby({ onJoin }: Props) {
                 value={joinCode}
                 onChange={(e) => setJoinCode(e.target.value.toUpperCase().slice(0, 6))}
                 placeholder="ROOM CODE"
-                className="flex-1 px-3 py-2.5 rounded-xl bg-black/50 border-2 border-white/20 text-white font-mono font-bold text-center tracking-widest outline-none focus:border-pink-400"
+                className="flex-1 px-3 py-2.5 rounded-xl bg-white/10 border border-white/20 text-white font-mono font-bold text-center tracking-widest outline-none focus:border-pink-400"
               />
               <button onClick={() => joinCode.length === 6 && startPlay('join', joinCode)} className={`${btn} bg-pink-500 border-pink-700 !w-auto px-5 text-sm`}>
                 Join
@@ -212,7 +217,7 @@ export function Lobby({ onJoin }: Props) {
           </div>
 
           <div className="mt-3 text-center text-white/50 text-xs font-semibold">
-            Friend ID: <span className="text-yellow-300 font-mono">{getFriendCode()}</span>
+            <span className="text-white/50">Friend ID:</span> <span className="text-yellow-300 font-mono">{getFriendCode()}</span>
             <button onClick={() => copy(getFriendCode(), 'fid')} className="ml-2 text-white/70 hover:text-white cursor-pointer text-[10px] underline">
               {copied === 'fid' ? 'COPIED!' : 'copy'}
             </button>
