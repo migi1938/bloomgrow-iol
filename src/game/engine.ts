@@ -1866,6 +1866,12 @@ export class GameEngine {
     window.removeEventListener('mousemove', this.onMouseMove);
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('blur', this.onBlur);
+    if (this.petalPoints) {
+      this.scene.remove(this.petalPoints);
+      this.petalPoints.geometry.dispose();
+      (this.petalPoints.material as THREE.Material).dispose();
+      this.petalPoints = null;
+    }
     const el = this.renderer.domElement;
     el.removeEventListener('mousedown', this.onMouseDown);
     el.removeEventListener('wheel', this.onCameraWheel);
