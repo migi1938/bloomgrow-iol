@@ -160,6 +160,7 @@ export class GameEngine {
   private blendedFog = new THREE.Color();
   private foliageGroups: THREE.Group[] = [];
   private shorelineWaves: THREE.Mesh[] = [];
+  private petalPoints: THREE.Points | null = null;
   private plotOwnerSprites: (THREE.Sprite | null)[] = [null, null, null, null];
 
   constructor(container: HTMLElement) {
@@ -314,6 +315,24 @@ export class GameEngine {
       this.scene.add(wave);
       this.shorelineWaves.push(wave);
     }
+
+    // A light breeze carries cherry-blossom petals across the whole island.
+    const petalGeometry = new THREE.BufferGeometry();
+    const petalCount = 180;
+    const petalPositions = new Float32Array(petalCount * 3);
+    for (let i = 0; i < petalCount; i++) {
+      petalPositions[i * 3] = (Math.random() - 0.5) * 112;
+      petalPositions[i * 3 + 1] = 1.5 + Math.random() * 10;
+      petalPositions[i * 3 + 2] = (Math.random() - 0.5) * 112;
+    }
+    petalGeometry.setAttribute('position', new THREE.BufferAttribute(petalPositions, 3));
+    const petalMaterial = new THREE.PointsMaterial({
+      color: 0xffc5df, size: 0.24, transparent: true, opacity: 0.88,
+      depthWrite: false, sizeAttenuation: true,
+    });
+    this.petalPoints = new THREE.Points(petalGeometry, petalMaterial);
+    this.petalPoints.frustumCulled = false;
+    this.scene.add(this.petalPoints);
   }
 
   private makeTree(): THREE.Group {
@@ -331,23 +350,34 @@ export class GameEngine {
       branch.castShadow = true;
       grp.add(branch);
     }
-    const greens = [0x315f32, 0x3e7138, 0x4c803e, 0x5a8b43].map((color) =>
-      new THREE.MeshStandardMaterial({ color, roughness: 0.96, flatShading: true })
+    // Layered pink blossom crowns give the island its springtime cherry-grove look.
+    const blossoms = [0xffb7d5, 0xffc9e0, 0xf59ac5, 0xffd9e9, 0xec86b8].map((color) =>
+      new THREE.MeshStandardMaterial({ color, roughness: 0.92, flatShading: true })
     );
     const canopy = new THREE.Group();
-    canopy.position.y = 0;
     const clusters: [number, number, number, number][] = [
-      [0, 4.1, 0, 2.2], [-1.05, 4.5, 0.1, 1.65], [0.95, 4.55, -0.1, 1.75],
-      [0.1, 5.35, 0.75, 1.8], [-0.25, 5.6, -0.75, 1.65], [0.05, 6.3, 0, 1.45],
+      [0, 4.15, 0, 2.15], [-1.15, 4.45, 0.1, 1.7], [1.08, 4.55, -0.12, 1.75],
+      [0.05, 5.35, 0.85, 1.8], [-0.28, 5.55, -0.8, 1.72], [0.05, 6.35, 0, 1.48],
+      [-1.45, 5.1, -0.75, 1.15], [1.42, 5.15, 0.72, 1.2],
     ];
     clusters.forEach(([x, y, z, size], i) => {
-      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 1), greens[i % greens.length]);
+      const crown = new THREE.Mesh(new THREE.IcosahedronGeometry(size, 1), blossoms[i % blossoms.length]);
       crown.position.set(x, y, z);
       crown.scale.set(1, 0.88 + (i % 3) * 0.08, 1);
       crown.castShadow = true;
       crown.receiveShadow = true;
       canopy.add(crown);
     });
+    // Tiny bright blossom clusters add detail and keep the canopy from looking like one solid blob.
+    const petalMat = new THREE.MeshStandardMaterial({ color: 0xffe5f0, roughness: 0.8, emissive: 0x5c1838, emissiveIntensity: 0.08 });
+    for (let i = 0; i < 18; i++) {
+      const bloom = new THREE.Mesh(new THREE.SphereGeometry(0.17 + Math.random() * 0.12, 7, 6), petalMat);
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 0.8 + Math.random() * 1.45;
+      bloom.position.set(Math.cos(angle) * radius, 4.2 + Math.random() * 2.0, Math.sin(angle) * radius);
+      bloom.castShadow = true;
+      canopy.add(bloom);
+    }
     canopy.userData.windPhase = Math.random() * Math.PI * 2;
     grp.add(canopy);
     this.foliageGroups.push(canopy);
@@ -1790,6 +1820,20 @@ export class GameEngine {
     this.updateWeather(dt);
     this.updateSprinklers(dt);
     const windTime = this.clock.elapsedTime;
+    if (this.petalPoints) {
+      const petals = this.petalPoints.geometry.getAttribute('position') as THREE.BufferAttribute;
+      for (let i = 0; i < petals.count; i++) {
+        const x = petals.getX(i) + Math.sin(windTime * 0.8 + i * 1.7) * dt * 1.7 + dt * 0.45;
+        const y = petals.getY(i) - dt * (0.8 + (i % 5) * 0.12);
+        const z = petals.getZ(i) + Math.cos(windTime * 0.65 + i) * dt * 0.8;
+        if (y < 0.9 || x > 58 || x < -58 || z > 58 || z < -58) {
+          petals.setXYZ(i, (Math.random() - 0.5) * 108, 7 + Math.random() * 7, (Math.random() - 0.5) * 108);
+        } else {
+          petals.setXYZ(i, x, y, z);
+        }
+      }
+      petals.needsUpdate = true;
+    }
     for (const foliage of this.foliageGroups) {
       const phase = foliage.userData.windPhase as number;
       foliage.rotation.z = Math.sin(windTime * 0.72 + phase) * 0.025;
