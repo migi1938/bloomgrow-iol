@@ -1,8 +1,10 @@
 import type { MutationType } from './config';
 import { createClient } from '@supabase/supabase-js';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string;
-const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
+// Use the build-time variables when available, with the project's public
+// Supabase client settings as a fallback for hosts that omit Vite variables.
+const url = import.meta.env.VITE_SUPABASE_URL || 'https://gddnizmzwqwfhjjnblwe.supabase.co';
+const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_rZ_ET4hRkMeK1PbFDb4buA_y3_TS8de';
 
 export const supabase = createClient(url, anonKey);
 
